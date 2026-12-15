@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lego-collection-manager",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS"
+  },
+  // Codziennie o 6:00 UTC: zapytanie do Supabase, żeby darmowy projekt nie był wstrzymywany
+  "triggers": {
+    "crons": ["0 6 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

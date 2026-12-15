@@ -42,3 +42,6 @@ functions/.env
 # Klucze do migracji (nigdy nie commitować)
 service-account*.json
 *-firebase-adminsdk-*.json
+
+# Cloudflare
+.wrangler/

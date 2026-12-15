@@ -1,0 +1,19 @@
+# Pliki, których Cloudflare NIE publikuje jako część strony
+.git/
+.github
+.claude
+.wrangler
+node_modules
+worker
+supabase
+tools
+functions
+*.md
+wrangler.jsonc
+firebase.json
+.firebaserc
+.gitignore
+start-server.bat
+start-server.ps1
+package.json
+package-lock.json
