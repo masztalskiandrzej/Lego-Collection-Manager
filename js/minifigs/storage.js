@@ -1,20 +1,20 @@
 /**
- * Storage Module - Firestore ONLY for Minifigures Collection Manager
+ * Storage Module - Supabase for Minifigures Collection Manager
  *
- * ALL data is stored in Firebase Cloud Firestore
+ * ALL data is stored in Supabase (Postgres + Storage)
  * Each user has their own collection tied to their account
  * REQUIRES authentication - localStorage fallback removed
  */
 
 const Storage = {
-    firestoreStorage: null,
+    dataStore: null,
     _initialized: false,
 
     /**
-     * Initialize Firestore storage
+     * Initialize Supabase storage
      * REQUIRES user to be authenticated
      */
-    async initFirestore() {
+    async initBackend() {
         if (this._initialized) return;
 
         if (typeof window.Auth === 'undefined') {
@@ -30,11 +30,11 @@ const Storage = {
             throw new Error('Authentication required. Please log in to access your collection.');
         }
 
-        if (typeof window.createFirestoreStorage === 'undefined') {
-            throw new Error('Firestore module not available.');
+        if (typeof window.createSupabaseStorage === 'undefined') {
+            throw new Error('Supabase storage module not available.');
         }
 
-        this.firestoreStorage = window.createFirestoreStorage(
+        this.dataStore = window.createSupabaseStorage(
             'minifigsCollection',
             () => window.Auth.getUserId()
         );
@@ -42,11 +42,11 @@ const Storage = {
     },
 
     /**
-     * Check if should use Firestore (always true now)
+     * Make sure the Supabase adapter is ready
      */
-    async _shouldUseFirestore() {
-        await this.initFirestore();
-        return this.firestoreStorage !== null;
+    async _ensureBackend() {
+        await this.initBackend();
+        return this.dataStore !== null;
     },
 
     /**
@@ -61,20 +61,20 @@ const Storage = {
      * @returns {Promise<Array>} Array of collection items
      */
     async getCollection() {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             throw new Error('Authentication required. Please log in to access your collection.');
         }
-        const result = await this.firestoreStorage.getCollection();
+        const result = await this.dataStore.getCollection();
         if (result.length > 0) {
         }
         return result;
     },
 
     /**
-     * Save the entire collection (not used with Firestore)
+     * Save the entire collection (not used - items are saved one by one)
      */
     saveCollection(collection) {
-        // Firestore saves individually, not as batch
+        // Items are saved individually, not as batch
         return Promise.resolve(true);
     },
 
@@ -84,10 +84,10 @@ const Storage = {
      * @returns {Promise<Object>} The added item with generated ID
      */
     async addItem(item) {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             throw new Error('Authentication required. Please log in to add items.');
         }
-        const id = await this.firestoreStorage.addItem({
+        const id = await this.dataStore.addItem({
             ...item,
             type: 'minifigure'
         });
@@ -101,10 +101,10 @@ const Storage = {
      * @returns {Promise<Object>} The updated item
      */
     async updateItem(id, updates) {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             throw new Error('Authentication required. Please log in to update items.');
         }
-        await this.firestoreStorage.updateItem(id, updates);
+        await this.dataStore.updateItem(id, updates);
         return { ...updates, id };
     },
 
@@ -114,10 +114,10 @@ const Storage = {
      * @returns {Promise<boolean>} True if deleted
      */
     async deleteItem(id) {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             throw new Error('Authentication required. Please log in to delete items.');
         }
-        await this.firestoreStorage.deleteItem(id);
+        await this.dataStore.deleteItem(id);
         return true;
     },
 
@@ -127,10 +127,10 @@ const Storage = {
      * @returns {Promise<Object>} The item
      */
     async getItem(id) {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             throw new Error('Authentication required. Please log in to access your collection.');
         }
-        return await this.firestoreStorage.getItem(id);
+        return await this.dataStore.getItem(id);
     },
 
     /**
@@ -138,20 +138,20 @@ const Storage = {
      * @returns {Promise<boolean>}
      */
     async isEmpty() {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             return true;
         }
-        return await this.firestoreStorage.isEmpty();
+        return await this.dataStore.isEmpty();
     },
 
     /**
      * Clear all collection data
      */
     async clearCollection() {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             throw new Error('Authentication required. Please log in to access your collection.');
         }
-        await this.firestoreStorage.clearCollection();
+        await this.dataStore.clearCollection();
     },
 
     /**
@@ -159,13 +159,13 @@ const Storage = {
      * @returns {Promise<boolean>}
      */
     async loadSampleData(sampleData) {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             return false;
         }
         // Sample data is now empty - this function exists for compatibility
         if (sampleData && sampleData.length > 0) {
             const minifigsData = sampleData.map(item => ({ ...item, type: 'minifigure' }));
-            await this.firestoreStorage.loadSampleData(minifigsData);
+            await this.dataStore.loadSampleData(minifigsData);
         }
         return true;
     },
@@ -175,10 +175,10 @@ const Storage = {
      * @returns {Promise<Array>} Array of unique theme names
      */
     async getThemes() {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             return [];
         }
-        return await this.firestoreStorage.getThemes();
+        return await this.dataStore.getThemes();
     },
 
     /**
@@ -186,7 +186,7 @@ const Storage = {
      * @returns {Promise<Object>} Stats object with counts and total value
      */
     async getStats() {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             return {
                 total: 0,
                 owned: 0,
@@ -195,7 +195,7 @@ const Storage = {
                 totalValue: 0
             };
         }
-        return await this.firestoreStorage.getStats();
+        return await this.dataStore.getStats();
     },
 
     /**
@@ -205,7 +205,7 @@ const Storage = {
      * @returns {Promise<Object|null>} The existing item if found, null otherwise
      */
     async checkDuplicateByFigureNumber(figureNumber, excludeId = null) {
-        if (!await this._shouldUseFirestore()) {
+        if (!await this._ensureBackend()) {
             return null;
         }
 

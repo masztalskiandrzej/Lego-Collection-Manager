@@ -985,14 +985,18 @@ const App = {
     async refresh() {
         UI.showSkeleton();
 
-        const themes = await Storage.getThemes();
-        UI.renderThemeFilter(themes);
+        try {
+            const themes = await Storage.getThemes();
+            UI.renderThemeFilter(themes);
 
-        const stats = await Storage.getStats();
-        UI.renderStats(stats);
+            const stats = await Storage.getStats();
+            UI.renderStats(stats);
 
-        await this.renderFilteredCollection();
-
+            await this.renderFilteredCollection();
+        } catch (error) {
+            // Błąd sieci/bazy: komunikat zamiast pustej kolekcji
+            UI.showNotification(t('msg.loadError') + (error && error.message ? error.message : ''), 'error');
+        }
     },
 
     // ===== VIEW PERSISTENCE =====
@@ -1436,7 +1440,7 @@ const App = {
         if (btn) { btn.disabled = true; btn.innerHTML = t('msg.loadingEllipsis'); }
 
         try {
-            const functionsInstance = window.getFirebaseFunctions();
+            const functionsInstance = window.getBackendFunctions();
             if (!functionsInstance) {
                 throw new Error(t('msg.autoFillUnavailable'));
             }
@@ -1521,7 +1525,7 @@ const App = {
      */
     async offerSetMinifigs(formData) {
         try {
-            const functionsInstance = window.getFirebaseFunctions();
+            const functionsInstance = window.getBackendFunctions();
             if (!functionsInstance) return;
 
             const lookup = functionsInstance.httpsCallable('lookupLegoItem');
@@ -1535,7 +1539,7 @@ const App = {
             if (minifigs.length === 0) return; // zestaw bez figurek — cisza
 
             // Magazyn minifigurek (strona zestawów nie ma własnego Storage minifigs)
-            const minifigsStorage = window.createFirestoreStorage(
+            const minifigsStorage = window.createSupabaseStorage(
                 'minifigsCollection',
                 () => window.Auth.getUserId()
             );

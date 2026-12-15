@@ -5,9 +5,10 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      "**/functions/**",
       "README.md",
-      "CLAUDE.md"
+      "CLAUDE.md",
+      "supabase/**",
+      "tools/**"
     ],
     "rewrites": [],
     "headers": [
@@ -30,23 +31,5 @@
         ]
       }
     ]
-  },
-  "functions": [
-    {
-      "source": "functions",
-      "codebase": "default",
-      "ignore": [
-        "node_modules",
-        ".git",
-        "firebase-debug.log",
-        "firebase-debug.*.log"
-      ],
-      "predeploy": []
-    }
-  ],
-  "emulators": {
-    "functions": {
-      "port": 5001
-    }
   }
 }

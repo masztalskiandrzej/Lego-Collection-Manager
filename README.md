@@ -1,9 +1,9 @@
 # LEGO Collection Manager
 
-Aplikacja webowa do zarządzania kolekcją LEGO - setów i minifigurek. Zbudowana w czystym HTML/CSS/JavaScript z wykorzystaniem Firebase jako backendu.
+Aplikacja webowa do zarządzania kolekcją LEGO - setów i minifigurek. Zbudowana w czystym HTML/CSS/JavaScript z wykorzystaniem Supabase jako backendu (Postgres, Auth, Storage, Edge Functions).
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
-![Firebase](https://img.shields.io/badge/Firebase-10.8.0-orange)
+![Supabase](https://img.shields.io/badge/Supabase-free-3ECF8E)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
@@ -14,7 +14,7 @@ Aplikacja webowa do zarządzania kolekcją LEGO - setów i minifigurek. Zbudowan
 - [Technologie](#technologie)
 - [Wymagania](#wymagania)
 - [Instalacja](#instalacja)
-- [Konfiguracja Firebase](#konfiguracja-firebase)
+- [Konfiguracja Supabase](#konfiguracja-supabase)
 - [Uruchomienie](#uruchomienie)
 - [Struktura projektu](#struktura-projektu)
 - [Użytkowanie](#użytkowanie)
@@ -39,9 +39,9 @@ Aplikacja webowa do zarządzania kolekcją LEGO - setów i minifigurek. Zbudowan
 - **Widoki**: Grid lub lista
 
 ### System użytkowników
-- **Rejestracja**: Z weryfikacją emaila (kod 6-cyfrowy)
-- **Logowanie**: Bezpieczna autentykacja Firebase
-- **Chmura**: Dane synchronizowane z Firestore
+- **Rejestracja**: Z potwierdzeniem emaila (link w mailu)
+- **Logowanie**: Supabase Auth, z resetem hasła przez email
+- **Chmura**: Dane w Postgresie (Supabase), zdjęcia w Supabase Storage
 - **Prywatność**: Każdy użytkownik widzi tylko swoje dane
 
 ### Dodatkowe funkcje
@@ -57,9 +57,8 @@ Aplikacja webowa do zarządzania kolekcją LEGO - setów i minifigurek. Zbudowan
 | Kategoria | Technologia |
 |-----------|-------------|
 | Frontend | HTML5, CSS3, JavaScript ES6+ |
-| Backend | Firebase (Auth, Firestore, Storage, Functions) |
-| Email | Resend API (przez Cloud Functions) |
-| AI | OpenAI Vision API (opcjonalnie) |
+| Backend | Supabase (Auth, Postgres z Row Level Security, Storage, Edge Functions) |
+| Dane LEGO | Rebrickable API (przez Edge Function `lookup-lego-item`) |
 
 **Bez zewnętrznych frameworków** - czysty vanilla JS dla maksymalnej wydajności.
 
@@ -69,16 +68,15 @@ Aplikacja webowa do zarządzania kolekcją LEGO - setów i minifigurek. Zbudowan
 
 ### Wymagania minimalne
 - Przeglądarka: Chrome 90+, Firefox 88+, Safari 14+, Edge 90+
-- Połączenie internetowe (do synchronizacji z Firebase)
+- Połączenie internetowe (do synchronizacji z Supabase)
 
 ### Do uruchomienia lokalnego serwera
 - **Python 3.x** (do prostego serwera HTTP) lub
 - **Node.js 16+** (do live-server) lub
 - **Dowolny serwer HTTP** (np. XAMPP, WAMP)
 
-### Do konfiguracji Firebase
-- Konto Google
-- Projekt Firebase (darmowy plan Spark wystarczy)
+### Backend
+- Projekt Supabase (darmowy plan wystarczy) — konfiguracja w `js/shared/supabase-config.js`
 
 ---
 
@@ -115,109 +113,34 @@ Lego-Collection-Manager/
 │   │   ├── ui.js
 │   │   └── data.js
 │   ├── shared/             # Wspólne moduły
-│   │   ├── firebase-config.js
+│   │   ├── supabase-config.js
 │   │   ├── auth.js
-│   │   ├── firestore-storage.js
-│   │   ├── image-handler.js
+│   │   ├── supabase-storage.js
 │   │   ├── ai-vision.js
 │   │   └── buy-links.js
 │   └── login.js            # Logika logowania
 ├── images/                 # Ikony i zasoby graficzne
-├── functions/              # Firebase Cloud Functions
-│   └── index.js
-├── firebase.json           # Konfiguracja Firebase
+├── supabase/               # Migracje SQL i Edge Functions
+├── tools/                  # Jednorazowa migracja z Firebase
+├── firebase.json           # Hosting Firebase (do czasu przejścia na Cloudflare)
 └── README.md
 ```
 
 ---
 
-## Konfiguracja Firebase
+## Konfiguracja Supabase
 
-Aplikacja wymaga projektu Firebase do działania. Postępuj zgodnie z poniższymi krokami:
+Aplikacja używa projektu Supabase `lego-collection-manager` (region eu-central-1). Adres i klucz publiczny są w `js/shared/supabase-config.js` — są jawne z założenia, dane chronią polityki Row Level Security.
 
-### Krok 1: Utwórz projekt Firebase
+| Element | Gdzie |
+|---------|-------|
+| Schemat bazy, RLS, bucket na zdjęcia | `supabase/migrations/` |
+| Proxy do Rebrickable (Auto-Fill, figurki z zestawu) | `supabase/functions/lookup-lego-item/` (sekret `REBRICKABLE_API_KEY`) |
+| Jednorazowa migracja z Firebase | `tools/migrate-firebase-to-supabase/` |
 
-1. Wejdź na [Firebase Console](https://console.firebase.google.com)
-2. Kliknij **"Create a project"**
-3. Wpisz nazwę projektu (np. "lego-collection-manager")
-4. Możesz wyłączyć Google Analytics (opcjonalnie)
-5. Kliknij **"Create project"**
+Ustawienia w panelu Supabase (Authentication → URL Configuration): **Site URL** i **Redirect URLs** muszą wskazywać adres, pod którym działa aplikacja (np. `http://localhost:8765/**` i adres produkcyjny), inaczej linki z maili (potwierdzenie konta, reset hasła) nie wrócą do aplikacji.
 
-### Krok 2: Włącz Authentication
-
-1. W menu bocznym wybierz **Build → Authentication**
-2. Kliknij **"Get started"**
-3. W zakładce **"Sign-in method"** włącz **"Email/Password"**
-4. Zapisz zmiany
-
-### Krok 3: Utwórz Firestore Database
-
-1. W menu wybierz **Build → Firestore Database**
-2. Kliknij **"Create database"**
-3. Wybierz **"Start in production mode"**
-4. Wybierz region (zalecane: `europe-west3` dla Polski)
-5. Kliknij **"Enable"**
-
-### Krok 4: Skonfiguruj Security Rules (Firestore)
-
-W zakładce **Rules** wklej:
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-  }
-}
-```
-
-Kliknij **"Publish"**.
-
-### Krok 5: Włącz Storage (opcjonalnie - dla zdjęć)
-
-1. W menu wybierz **Build → Storage**
-2. Kliknij **"Get started"**
-3. Wybierz **"Start in production mode"**
-4. W zakładce **Rules** wklej:
-
-```javascript
-rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    match /users/{userId}/{allPaths=**} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId
-                         && request.resource.size < 5 * 1024 * 1024
-                         && request.resource.contentType.matches('image/.*');
-    }
-  }
-}
-```
-
-### Krok 6: Pobierz konfigurację
-
-1. Kliknij ikonę **⚙️ (Settings)** → **Project settings**
-2. Przewiń do sekcji **"Your apps"**
-3. Jeśli nie ma aplikacji Web, kliknij ikonę **</> (Web)**
-4. Zarejestruj aplikację (nazwa: "Collection Manager")
-5. Skopiuj obiekt `firebaseConfig`
-
-### Krok 7: Wprowadź konfigurację do projektu
-
-Otwórz plik `js/shared/firebase-config.js` i zamień konfigurację:
-
-```javascript
-const firebaseConfig = {
-    apiKey: "TWÓJ_API_KEY",
-    authDomain: "TWÓJ_PROJECT_ID.firebaseapp.com",
-    projectId: "TWÓJ_PROJECT_ID",
-    storageBucket: "TWÓJ_PROJECT_ID.appspot.com",
-    messagingSenderId: "TWÓJ_SENDER_ID",
-    appId: "TWÓJ_APP_ID"
-};
-```
+Do wysyłki maili w produkcji podłącz własny SMTP (Authentication → Emails → SMTP), np. Resend — wbudowany mailer Supabase ma bardzo niski limit.
 
 ---
 
@@ -281,10 +204,9 @@ start-server.bat
 
 | Moduł | Funkcja |
 |-------|---------|
-| `firebase-config.js` | Konfiguracja i inicjalizacja Firebase |
+| `supabase-config.js` | Konfiguracja klienta Supabase |
 | `auth.js` | Autentykacja (login, register, verify) |
-| `firestore-storage.js` | Operacje CRUD na Firestore |
-| `image-handler.js` | Upload i zarządzanie obrazami |
+| `supabase-storage.js` | Operacje CRUD na tabeli `items` i zdjęcia w Storage |
 | `ai-vision.js` | Integracja z OpenAI Vision API |
 | `buy-links.js` | Generowanie linków do sklepów |
 
@@ -388,89 +310,33 @@ Responsywny layout dostosowany do telefonów.
 
 ## Rozwiązywanie problemów
 
-### Problem: "Firebase not initialized"
+### Problem: "Nie udało się wczytać kolekcji"
+Brak połączenia albo projekt Supabase jest wstrzymany. Darmowe projekty są wstrzymywane po 7 dniach bez ruchu — wznowisz go w panelu Supabase przyciskiem **Resume project**.
 
-**Przyczyna:** Nieprawidłowa konfiguracja Firebase.
-
-**Rozwiązanie:**
-1. Sprawdź plik `js/shared/firebase-config.js`
-2. Upewnij się, że wszystkie wartości są wypełnione (nie "YOUR_...")
-3. Sprawdź konsolę przeglądarki (F12) - powinno być: "✅ Firebase zainicjalizowany pomyślnie"
-
-### Problem: "Permission denied" w Firestore
-
-**Przyczyna:** Security Rules blokują dostęp.
-
-**Rozwiązanie:**
-1. Sprawdź Rules w Firebase Console → Firestore
-2. Upewnij się, że reguły zezwalają zalogowanym użytkownikom
-3. Sprawdź czy użytkownik jest zalogowany
+### Problem: Link z maila prowadzi na localhost:3000 albo zły adres
+Ustaw **Site URL** i **Redirect URLs** w Supabase → Authentication → URL Configuration.
 
 ### Problem: Email weryfikacyjny nie przychodzi
+Sprawdź SPAM. Wbudowany mailer Supabase wysyła tylko kilka maili na godzinę — podłącz własny SMTP.
 
-**Przyczyna:** Cloud Functions mogą nie być skonfigurowane.
-
-**Rozwiązanie:**
-1. Sprawdź konsolę przeglądarki (F12) - kod może być wyświetlony tam
-2. Skonfiguruj Firebase Cloud Functions z Resend API
-3. Zobacz plik `DEPLOYMENT.md` dla szczegółów
+### Problem: Auto-Fill nie działa
+Sprawdź, czy w Supabase → Edge Functions → Secrets jest ustawiony `REBRICKABLE_API_KEY`.
 
 ### Problem: Aplikacja nie działa przy otwieraniu pliku bezpośrednio
-
-**Przyczyna:** Protokół `file://` blokuje ES6 modules (CORS).
-
-**Rozwiązanie:**
-Użyj lokalnego serwera HTTP (zobacz sekcję [Uruchomienie](#uruchomienie)).
-
-### Problem: Zdjęcia się nie wgrywają
-
-**Przyczyna:** Firebase Storage nie skonfigurowany lub limit rozmiaru.
-
-**Rozwiązanie:**
-1. Włącz Storage w Firebase Console
-2. Sprawdź Security Rules dla Storage
-3. Upewnij się, że plik < 5MB i jest obrazem (jpg, png, webp)
+Uruchom przez lokalny serwer HTTP (patrz „Uruchomienie”).
 
 ---
 
-## Cloud Functions (opcjonalnie)
+## Limity (darmowy plan Supabase)
 
-Dla pełnej funkcjonalności wysyłania emaili weryfikacyjnych, skonfiguruj Firebase Cloud Functions:
-
-### Instalacja
-
-```bash
-cd functions
-npm install
-```
-
-### Konfiguracja Resend API
-
-```bash
-firebase functions:secrets:set RESEND_API_KEY
-# Wprowadź klucz API z https://resend.com
-```
-
-### Deployment
-
-```bash
-firebase deploy --only functions
-```
-
-Szczegóły w pliku `DEPLOYMENT.md`.
-
----
-
-## Limity (darmowy plan Firebase)
-
-| Usługa | Limit dzienny |
-|--------|---------------|
-| Firestore reads | 50,000 |
-| Firestore writes | 20,000 |
-| Storage | 5 GB total |
-| Functions invocations | 125,000/month |
-
-Wystarczające dla osobistego użytku.
+| Zasób | Limit |
+|-------|-------|
+| Baza danych | 500 MB na projekt |
+| Storage (zdjęcia) | 1 GB |
+| Transfer | 5 GB / miesiąc |
+| Edge Functions | 500 000 wywołań / miesiąc |
+| Aktywne projekty | 2 |
+| Wstrzymanie | po 7 dniach bez ruchu |
 
 ---
 

@@ -722,25 +722,20 @@
 
     <!-- Scripts -->
 
-    <!-- Firebase Compat SDK (loaded from CDN - works with file:// protocol) -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-functions-compat.js"></script>
+    <!-- Supabase JS (UMD z CDN, bez kroku budowania) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 
     <!-- Shared Modules (Regular Scripts - no ES6 modules) -->
-    <script src="js/shared/firebase-config.js"></script>
+    <script src="js/shared/supabase-config.js"></script>
     <script src="js/shared/i18n.js"></script>
     <script src="js/shared/dialogs.js"></script>
     <script src="js/shared/lightbox.js"></script>
     <script src="js/shared/auth.js"></script>
     <script src="js/shared/keyboard-shortcuts.js"></script>
-    <script src="js/shared/firestore-storage.js"></script>
-    <script src="js/shared/image-handler.js"></script>
+    <script src="js/shared/supabase-storage.js"></script>
     <script src="js/shared/buy-links.js"></script>
     <script src="js/shared/export-import.js"></script>
     <script src="js/shared/social-sharing.js"></script>
-    <script src="js/shared/buy-links.js"></script>
     <script src="js/shared/ai-vision.js"></script>
 
     <!-- Initialize modules after all loaded -->

@@ -100,6 +100,48 @@ function initLoginPage() {
         });
     }
 
+    // Reset hasła
+    const showForgotLink = document.getElementById('showForgotLink');
+    const forgotBackLink = document.getElementById('forgotBackLink');
+    const forgotForm = document.getElementById('forgotForm');
+    const newPasswordForm = document.getElementById('newPasswordForm');
+
+    if (showForgotLink) {
+        showForgotLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            const loginEmail = document.getElementById('loginEmail');
+            const forgotEmail = document.getElementById('forgotEmail');
+            if (loginEmail && forgotEmail && loginEmail.value) forgotEmail.value = loginEmail.value;
+            switchToForgot();
+        });
+    }
+
+    if (forgotBackLink) {
+        forgotBackLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            switchToLogin();
+        });
+    }
+
+    if (forgotForm) {
+        forgotForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await handleForgotPassword();
+        });
+    }
+
+    if (newPasswordForm) {
+        newPasswordForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await handleNewPassword();
+        });
+    }
+
+    if (window.Auth) {
+        window.Auth.passwordRecoveryCallback = switchToNewPassword;
+        if (window.Auth.isPasswordRecovery) switchToNewPassword();
+    }
+
 }
 
 // ===== Form Switching =====
@@ -121,6 +163,16 @@ function switchToVerification() {
     if (checkBtn) checkBtn.focus();
 }
 
+function switchToForgot() {
+    hideAllForms();
+    document.getElementById('forgotForm').classList.add('active');
+}
+
+function switchToNewPassword() {
+    hideAllForms();
+    document.getElementById('newPasswordForm').classList.add('active');
+}
+
 function showLoading() {
     hideAllForms();
     document.getElementById('loadingState').classList.add('active');
@@ -130,6 +182,8 @@ function hideAllForms() {
     document.getElementById('loginForm').classList.remove('active');
     document.getElementById('registerForm').classList.remove('active');
     document.getElementById('verificationForm').classList.remove('active');
+    document.getElementById('forgotForm').classList.remove('active');
+    document.getElementById('newPasswordForm').classList.remove('active');
     document.getElementById('loadingState').classList.remove('active');
 }
 
@@ -241,6 +295,48 @@ async function handleResendCode() {
         showNotification(t('auth.linkResent'), 'success');
     } catch (error) {
         showNotification(error.message, 'error');
+    }
+}
+
+async function handleForgotPassword() {
+    if (!window.Auth) {
+        showNotification(t('auth.moduleNotLoaded'), 'error');
+        return;
+    }
+    const email = document.getElementById('forgotEmail').value.trim();
+    showLoading();
+    try {
+        await window.Auth.sendPasswordReset(email);
+        showNotification(t('auth.resetLinkSent', { email }), 'success');
+        switchToLogin();
+    } catch (error) {
+        showNotification(error.message, 'error');
+        switchToForgot();
+    }
+}
+
+async function handleNewPassword() {
+    if (!window.Auth) {
+        showNotification(t('auth.moduleNotLoaded'), 'error');
+        return;
+    }
+    const password = document.getElementById('newPassword').value;
+    const confirm = document.getElementById('newPasswordConfirm').value;
+    if (password !== confirm) {
+        showNotification(t('auth.passwordsNoMatch'), 'error');
+        return;
+    }
+    showLoading();
+    try {
+        await window.Auth.updatePassword(password);
+        showNotification(t('auth.passwordUpdated'), 'success');
+        history.replaceState(null, '', window.location.pathname);
+        setTimeout(() => {
+            window.location.href = 'index.html';
+        }, 1000);
+    } catch (error) {
+        showNotification(error.message, 'error');
+        switchToNewPassword();
     }
 }
 

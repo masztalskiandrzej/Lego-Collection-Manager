@@ -67,8 +67,8 @@
                 return;
             }
             try {
-                const sets = window.createFirestoreStorage('setsCollection', () => window.Auth.getUserId());
-                const figs = window.createFirestoreStorage('minifigsCollection', () => window.Auth.getUserId());
+                const sets = window.createSupabaseStorage('setsCollection', () => window.Auth.getUserId());
+                const figs = window.createSupabaseStorage('minifigsCollection', () => window.Auth.getUserId());
                 const [setsItems, figItems] = await Promise.all([sets.getCollection(), figs.getCollection()]);
                 this.renderInto(el, setsItems.concat(figItems));
                 el.style.display = 'block';
