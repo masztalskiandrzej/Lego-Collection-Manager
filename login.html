@@ -8,12 +8,15 @@
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-    <link rel="stylesheet" href="css/login.css?v=2">
+    <link rel="stylesheet" href="css/login.css?v=5">
+    <!-- Tryb ciemny przed narysowaniem strony (ten sam zapis co w Zestawach i Minifigurkach) -->
+    <script>
+        if (localStorage.getItem('darkMode') === 'true') document.documentElement.setAttribute('data-theme', 'dark');
+    </script>
 </head>
 <body>
-    <!-- Background Elements -->
-    <div class="bg-gradient"></div>
-    <div class="bg-pattern"></div>
+    <!-- Tło: kręcąca się kostka z klocków (WebGL, js/shared/brick-hero.js); bez WebGL 2 zostaje gradient CSS -->
+    <div class="login-stage" id="brickHero" aria-hidden="true"></div>
 
     <!-- Language switch -->
     <div class="lang-switch is-floating" role="group" aria-label="Language">
@@ -29,7 +32,7 @@
         <!-- Logo & Header -->
         <div class="login-header">
             <div class="logo-wrapper">
-                <div class="logo-icon">🧱</div>
+                <img src="images/logo-mark.png" class="logo-mark" alt="" width="173" height="173">
             </div>
             <h1 class="login-title">Bricks Collection Manager</h1>
             <p class="login-subtitle" data-i18n="login.subtitle">Zarządzaj kolekcją zestawów klocków i minifigurek</p>
@@ -219,21 +222,48 @@
     <script src="js/shared/i18n.js"></script>
     <script src="js/shared/dialogs.js"></script>
     <script src="js/shared/auth.js"></script>
+    <script src="js/shared/brick-hero.js?v=3"></script>
 
     <!-- Initialize modules and check if already logged in -->
     <script>
-        // Initialize Theme module
-        if (window.Theme) {
-            window.Theme.init();
-
-            // Theme toggle button event
-            const themeToggleBtn = document.getElementById('themeToggleBtn');
-            if (themeToggleBtn) {
-                themeToggleBtn.addEventListener('click', () => {
-                    window.Theme.toggle();
-                });
+        // Kostka w tle formularza. Na szerokim ekranie formularz jest po lewej (css/login.css),
+        // a duża kostka wypełnia środek i prawą stronę; na wąskim (telefon) — u góry, za logo.
+        const brickBg = window.BrickHero ? window.BrickHero.mount(document.getElementById('brickHero'), {
+            theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+            layout: function (aspect) {
+                const W = window.innerWidth, H = window.innerHeight;
+                if (aspect > 1.15 && W >= 900) {
+                    // te same liczby co w css/login.css: środek karty (420px) w ok. 26% szerokości ekranu
+                    const cardRight = Math.max(40, 0.26 * W - 210) + 420;
+                    const freeHalf = (W - cardRight) / 2;
+                    // kostka z płytką o ok. 25% mniejsza niż wypełnienie całego wolnego miejsca, lekko w prawo
+                    const fov = 1.33 * Math.min(0.6, Math.max(0.36, (0.15 * H) / freeHalf));
+                    return { shift: [((cardRight + freeHalf + 0.03 * W) / W) * 2 - 1, 0.02], fov: fov };
+                }
+                if (aspect > 1.15) return { shift: [Math.min(0.6, 0.3 + 0.3 * (aspect - 1)), -0.08], fov: 0.6 };
+                return { shift: [0, 0.66], fov: Math.max(0.6, 0.42 / aspect) };
             }
-        }
+        }) : null;
+
+        // Przełącznik jasny/ciemny (zapis w localStorage 'darkMode', wspólny z resztą aplikacji)
+        (function () {
+            const btn = document.getElementById('themeToggleBtn');
+            const root = document.documentElement;
+            const sync = () => {
+                const dark = root.getAttribute('data-theme') === 'dark';
+                btn.textContent = dark ? '☀️' : '🌙';
+                btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+                if (brickBg) brickBg.setTheme(dark ? 'dark' : 'light');
+            };
+            btn.addEventListener('click', () => {
+                const dark = root.getAttribute('data-theme') !== 'dark';
+                if (dark) root.setAttribute('data-theme', 'dark');
+                else root.removeAttribute('data-theme');
+                try { localStorage.setItem('darkMode', dark); } catch (e) { /* tryb prywatny */ }
+                sync();
+            });
+            sync();
+        })();
 
         // Initialize Auth module
         if (window.Auth) {
@@ -250,7 +280,6 @@
                     window.location.href = 'index.html';
                 }
             });
-        } else {
         }
     </script>
 
