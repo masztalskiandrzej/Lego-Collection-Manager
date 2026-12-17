@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LEGO Collection Manager</title>
-    <link rel="stylesheet" href="css/home.css?v=2">
+    <link rel="stylesheet" href="css/home.css?v=3">
 </head>
 <body>
     <!-- Language switch -->
@@ -19,31 +19,53 @@
         <span class="user-name" id="userName">Ładowanie...</span>
     </button>
 
-    <div class="panels-container panels-2">
-        <a href="sets.html" class="panel panel-sets">
-            <div class="panel-overlay"></div>
-            <div class="panel-content">
-                <img src="images/lego-icon.png" class="panel-icon img" alt="">
-                <h2 class="panel-title" data-i18n="index.sets">Zestawy</h2>
-                <p class="panel-description" data-i18n="index.setsDesc">Zarządzaj kolekcją zestawów LEGO</p>
-            </div>
-        </a>
+    <!-- Hero: kostka z klocków LEGO (WebGL, js/shared/brick-hero.js) + kafle-klocki -->
+    <section class="hero">
+        <div class="hero-stage" id="brickHero"></div>
 
-        <a href="minifigs.html" class="panel panel-minifigs">
-            <div class="panel-overlay"></div>
-            <div class="panel-content">
-                <img src="images/minifig-icon.png" class="panel-icon img" alt="">
-                <h2 class="panel-title" data-i18n="index.minifigs">Minifigurki</h2>
-                <p class="panel-description" data-i18n="index.minifigsDesc">Zarządzaj kolekcją minifigurek LEGO</p>
-            </div>
-        </a>
+        <div class="hero-inner">
+            <div class="hero-copy">
+                <p class="hero-kicker">Bricks Collection Manager</p>
+                <p class="hero-hello" id="heroHello"></p>
+                <h1 class="hero-title">
+                    <span data-i18n="hero.title1">Twoja kolekcja,</span><br>
+                    <em data-i18n="hero.title2">klocek po klocku.</em>
+                </h1>
+                <p class="hero-sub" data-i18n="hero.sub">Zestawy i minifigurki w jednym miejscu. Wybierz, czym chcesz się dziś zająć.</p>
 
-        <!-- Teaser dashboardu (na dolnej krawędzi paneli) -->
+                <nav class="brick-tiles" aria-label="Kolekcja">
+                    <a href="sets.html" class="brick-tile tile-sets">
+                        <span class="tile-studs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        <img src="images/lego-icon-tile.png" class="tile-icon" alt="">
+                        <span class="tile-title" data-i18n="index.sets">Zestawy</span>
+                        <span class="tile-desc" data-i18n="index.setsDesc">Zarządzaj kolekcją zestawów LEGO</span>
+                        <span class="tile-foot">
+                            <span class="tile-count" id="heroSetsCount">&nbsp;</span>
+                            <span class="tile-arrow" aria-hidden="true">&rarr;</span>
+                        </span>
+                    </a>
+                    <a href="minifigs.html" class="brick-tile tile-minifigs">
+                        <span class="tile-studs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        <img src="images/minifig-icon-tile.png" class="tile-icon" alt="">
+                        <span class="tile-title" data-i18n="index.minifigs">Minifigurki</span>
+                        <span class="tile-desc" data-i18n="index.minifigsDesc">Zarządzaj kolekcją minifigurek LEGO</span>
+                        <span class="tile-foot">
+                            <span class="tile-count" id="heroFigsCount">&nbsp;</span>
+                            <span class="tile-arrow" aria-hidden="true">&rarr;</span>
+                        </span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+
+        <p class="hero-hint" data-i18n="hero.dragHint">Przeciągnij, aby obrócić kostkę</p>
+
+        <!-- Teaser dashboardu (na dolnej krawędzi hero) -->
         <button type="button" id="dashTeaser" class="dash-teaser">
             <span data-i18n="dash.teaser">📊 Statystyki kolekcji</span>
             <span class="dash-teaser-arrow">&#9662;</span>
         </button>
-    </div>
+    </section>
 
     <!-- Dashboard (statystyki kolekcji) -->
     <section id="dashboardSection" class="dash-container" style="display: none;"></section>
@@ -60,9 +82,22 @@
     <script src="js/shared/supabase-storage.js"></script>
     <script src="js/shared/dashboard.js"></script>
     <script src="js/shared/auth.js"></script>
+    <script src="js/shared/brick-hero.js?v=2"></script>
 
     <!-- Initialize modules and check login state -->
     <script>
+        // Klockowy hero (bez WebGL 2 zostaje samo tło CSS)
+        if (window.BrickHero) window.BrickHero.mount(document.getElementById('brickHero'));
+
+        // Powitanie w hero (re-render przy zmianie języka)
+        let heroName = '';
+        function renderHello() {
+            const el = document.getElementById('heroHello');
+            if (!el) return;
+            el.textContent = heroName && window.I18N ? window.I18N.t('hero.hello', { name: heroName }) : '';
+        }
+        document.addEventListener('languagechange', renderHello);
+
         // Initialize Auth module
         if (window.Auth) {
             window.Auth.init();
@@ -80,6 +115,8 @@
                     const email = window.Auth.getUserEmail();
                     const username = email ? email.split('@')[0] : (window.I18N ? window.I18N.t('common.user') : 'User');
                     if (userNameEl) userNameEl.textContent = username;
+                    heroName = username;
+                    renderHello();
 
                     // Dashboard statystyk (re-render przy zmianie języka)
                     if (window.Dashboard) {
