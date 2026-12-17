@@ -1488,7 +1488,7 @@ const App = {
             exportJSONBtn.addEventListener('click', async () => {
                 try {
                     const collection = await Storage.getCollection();
-                    const username = document.getElementById('userName')?.textContent || 'LEGO Collector';
+                    const username = document.getElementById('userName')?.textContent || 'Brick Collector';
                     const metadata = { username, exportDate: new Date().toISOString() };
                     window.ExportImport.exportToJSON(collection, 'minifigs', metadata);
                     UI.showNotification(t('msg.exportJsonOk'), 'success');
@@ -1603,7 +1603,7 @@ const App = {
 
             const collection = await Storage.getCollection();
             const summary = window.ExportImport.getExportSummary(collection);
-            const username = document.getElementById('userName')?.textContent || 'LEGO Collector';
+            const username = document.getElementById('userName')?.textContent || 'Brick Collector';
 
             // Generate card image
             const cardDataUrl = await window.SocialSharing.generateCollectionCard(summary, username, 'minifigs');
@@ -1672,7 +1672,7 @@ const App = {
         const downloadCardBtn = document.getElementById('downloadCardBtn');
         if (downloadCardBtn && !downloadCardBtn.dataset.bound) {
             downloadCardBtn.addEventListener('click', () => {
-                window.SocialSharing.downloadImage(cardDataUrl, 'lego-minifigs-collection-card.png');
+                window.SocialSharing.downloadImage(cardDataUrl, 'bricks-minifigs-collection-card.png');
                 UI.showNotification(t('msg.cardDownloaded'), 'success');
             });
             downloadCardBtn.dataset.bound = 'true';

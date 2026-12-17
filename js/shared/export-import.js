@@ -75,7 +75,7 @@ const ExportImport = {
             // Create and trigger download
             this.downloadFile(
                 csvContent,
-                `lego-${collectionType}-export-${new Date().toISOString().split('T')[0]}.csv`,
+                `bricks-${collectionType}-export-${new Date().toISOString().split('T')[0]}.csv`,
                 'text/csv'
             );
 
@@ -108,7 +108,7 @@ const ExportImport = {
                 itemCount: collection.length,
                 metadata: {
                     ...metadata,
-                    generatedBy: 'LEGO Collection Manager',
+                    generatedBy: 'Bricks Collection Manager',
                     format: 'full-export'
                 },
                 data: collection
@@ -120,7 +120,7 @@ const ExportImport = {
             // Create and trigger download
             this.downloadFile(
                 jsonContent,
-                `lego-${collectionType}-backup-${new Date().toISOString().split('T')[0]}.json`,
+                `bricks-${collectionType}-backup-${new Date().toISOString().split('T')[0]}.json`,
                 'application/json'
             );
 

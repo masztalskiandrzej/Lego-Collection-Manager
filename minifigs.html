@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-i18n="minifigs.title">Kolekcja minifigurek — LEGO Manager</title>
+    <title data-i18n="minifigs.title">Kolekcja minifigurek — Bricks Collection Manager</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
     <link rel="stylesheet" href="css/styles.css">
     <!-- Dark Mode - Load before page render to prevent flicker -->
     <script>
@@ -980,7 +984,7 @@
                 exportJSONBtn.onclick = async function() {
                     try {
                         const collection = await Storage.getCollection();
-                        const username = document.getElementById('userName')?.textContent || 'LEGO Collector';
+                        const username = document.getElementById('userName')?.textContent || 'Brick Collector';
                         const metadata = { username, exportDate: new Date().toISOString() };
                         window.ExportImport.exportToJSON(collection, 'minifigs', metadata);
                         Dialogs.alert(t('msg.exportJsonOk'));
@@ -997,7 +1001,7 @@
                     try {
                         const collection = await Storage.getCollection();
                         const summary = window.ExportImport.getExportSummary(collection);
-                        const username = document.getElementById('userName')?.textContent || 'LEGO Collector';
+                        const username = document.getElementById('userName')?.textContent || 'Brick Collector';
                         const cardDataUrl = await window.SocialSharing.generateCollectionCard(summary, username, 'minifigs');
 
                         const cardPreviewModal = document.getElementById('cardPreviewModalOverlay');
@@ -1121,7 +1125,7 @@
             const downloadCardBtn = document.getElementById('downloadCardBtn');
             if (downloadCardBtn) {
                 downloadCardBtn.onclick = function() {
-                    window.SocialSharing.downloadImage(cardDataUrl, 'lego-minifigs-collection-card.png');
+                    window.SocialSharing.downloadImage(cardDataUrl, 'bricks-minifigs-collection-card.png');
                     Dialogs.alert(t('msg.cardDownloaded'));
                 };
             }

@@ -25,7 +25,7 @@ const SocialSharing = {
      * @param {string} collectionType - 'sets' or 'minifigs'
      * @returns {Promise<string>} - Data URL of generated image
      */
-    async generateCollectionCard(collectionData, username = 'LEGO Collector', collectionType = 'sets') {
+    async generateCollectionCard(collectionData, username = 'Brick Collector', collectionType = 'sets') {
         try {
 
             // Create card HTML template
