@@ -537,7 +537,10 @@ void main() {
         const pose = Object.assign({}, front);
         const target = Object.assign({}, front);
         let elapsed = 0;
-        let idle = 1.5;
+        let idle = 3;
+        // powolne kręcenie się kostki wokół własnej osi, gdy nikt jej nie trzyma
+        let spinAngle = -0.5;
+        let spinSpeed = 0;
         let flight = 0;
         let flightClock = 0;
         let move = null;
@@ -554,7 +557,7 @@ void main() {
                 distance: pose.distance,
                 target: [0, 1.0, 0],
                 centre: [0, 1.62 + (moving ? 0.07 * Math.sin(elapsed * 0.8) : 0), 0],
-                spin: -0.5 + (moving ? 0.1 * elapsed : 0),
+                spin: spinAngle,
                 cubies: cube.cubies,
                 move: move
             });
@@ -585,6 +588,11 @@ void main() {
             if (raw !== null) keepPace(raw);
             const still = reduced.matches;
             if (!drag) idle += delta;
+            // nikt nie trzyma kostki -> płynnie rozpędza się do wolnego obrotu; złapana -> hamuje
+            // (przy „ogranicz ruch” w systemie obraca się jeszcze wolniej, bez obrotów połówek)
+            const wantSpin = drag || idle < 1.2 ? 0 : (still ? 0.12 : 0.3);
+            spinSpeed += (wantSpin - spinSpeed) * (1 - Math.exp(-delta * 1.8));
+            spinAngle += spinSpeed * delta;
             flight = !still && idle >= 3 ? Math.min(1, flight + delta / 1.5) : 0;
             if (flight > 0) {
                 flightClock += delta;
@@ -603,7 +611,7 @@ void main() {
                 move = cube.step(delta);
             } else move = null;
             render();
-            if (!still || drag) request();
+            if (!still || drag || spinSpeed > 0.001 || idle < 1.5) request();
             else previous = null;
         };
         const request = function () {
