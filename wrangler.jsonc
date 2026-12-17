@@ -11,6 +11,14 @@
   "triggers": {
     "crons": ["0 6 * * *"]
   },
+  // Własna domena (strefa w Cloudflare, nameservery ustawione w OVH).
+  // Cloudflare sam tworzy rekordy DNS i certyfikat dla obu adresów.
+  // Stary adres *.workers.dev zostaje aktywny.
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "brickscollectionmanager.pl", "custom_domain": true },
+    { "pattern": "www.brickscollectionmanager.pl", "custom_domain": true }
+  ],
   "observability": {
     "enabled": true
   },
