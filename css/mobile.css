@@ -1,0 +1,549 @@
+/* =====================================================================
+ * Wygląd na telefonach — strony Zestawy i Minifigurki
+ * Ładowany jako OSTATNI arkusz (po stylach wbudowanych w sets.html /
+ * minifigs.html), więc nadpisuje wcześniejsze reguły.
+ * Cel: nic nie wychodzi poza ekran, każdy przycisk jest widoczny
+ * i łatwy do trafienia palcem (min. ~40 px).
+ * ===================================================================== */
+
+/* Na komputerze link do LEGO.com w menu nie jest potrzebny (jest w nagłówku) */
+.nav-dropdown-mobile-only {
+    display: none !important;
+}
+
+@media (max-width: 768px) {
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    /* ---------- Nagłówek: 2 rzędy, wszystko w kadrze ----------
+       Rząd 1: [menu] [ikona] [TYTUŁ ........] [PL|EN] [konto]
+       Rząd 2: [+ Dodaj ...........] [Kup] [eksport] [ustawienia]   */
+    .header {
+        height: auto !important;
+        min-height: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px 12px !important;
+        overflow: hidden;
+    }
+
+    .header-left {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 8px;
+        /* miejsce na PL|EN i przycisk konta po prawej */
+        padding-right: 128px;
+        min-height: 44px;
+    }
+
+    .logo-container {
+        min-width: 0;
+        gap: 6px;
+    }
+
+    .logo-icon {
+        height: 2.25rem !important;
+        flex-shrink: 0;
+        animation: none !important;
+    }
+
+    .logo {
+        font-size: clamp(0.95rem, 4.8vw, 1.35rem) !important;
+        letter-spacing: 0.5px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+    }
+
+    .header-actions {
+        position: static !important;
+        flex: 1 1 100%;
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: stretch;
+        gap: 8px !important;
+        min-width: 0;
+    }
+
+    .header-actions .btn {
+        position: relative;
+        z-index: 2;
+        min-height: 42px;
+        padding: 8px 12px !important;
+        font-size: 0.9rem !important;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        transform: none !important;
+    }
+
+    .header-actions #addItemBtn {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .header-actions #addItemBtn { order: 1; }
+
+    .header-actions #buyBtn {
+        order: 2;
+        flex: 0 0 auto;
+    }
+
+    .header-actions #exportBtn { order: 3; }
+    .header-actions #settingsBtn { order: 4; }
+
+    .header-actions #exportBtn,
+    .header-actions #settingsBtn {
+        flex: 0 0 42px;
+        width: 42px;
+        padding: 0 !important;
+    }
+
+    /* LEGO.com przeniesiony do menu (☰) — w nagłówku brak miejsca */
+    .header-actions .btn-lego {
+        display: none !important;
+    }
+
+    .nav-dropdown-mobile-only {
+        display: flex !important;
+    }
+
+    /* PL|EN i konto: prawy górny róg nagłówka */
+    .header-actions .lang-switch {
+        position: absolute;
+        top: 16px;
+        right: 62px;
+        z-index: 3;
+    }
+
+    .header-actions .btn-user {
+        position: absolute;
+        top: 11px;
+        right: 12px;
+        z-index: 3;
+        width: 42px;
+        min-width: 0;
+        max-width: none;
+        padding: 0 !important;
+    }
+
+    .header-actions .btn-user .user-name {
+        display: none;
+    }
+
+    .header-actions .btn-user .user-icon {
+        margin: 0;
+    }
+
+    .nav-dropdown {
+        top: 64px;
+        left: 12px;
+        right: 12px;
+        min-width: 0;
+        max-width: 320px;
+    }
+
+    /* ---------- Treść ---------- */
+    .main-content {
+        padding: 12px !important;
+        gap: 12px !important;
+        min-width: 0;
+    }
+
+    .collection-area {
+        min-width: 0;
+        width: 100%;
+    }
+
+    /* Filtry zwinięte do jednego paska; rozwija się po dotknięciu */
+    .sidebar {
+        padding: 0 !important;
+        overflow: hidden;
+    }
+
+    .sidebar-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 !important;
+        padding: 12px 16px !important;
+        min-height: 48px;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .sidebar-title::after {
+        content: '▾';
+        font-size: 1.1rem;
+        line-height: 1;
+        transition: transform 0.2s ease;
+    }
+
+    .sidebar.is-open .sidebar-title::after {
+        transform: rotate(180deg);
+    }
+
+    .sidebar-title .filters-count {
+        margin-left: auto;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: var(--lego-yellow);
+        color: #001f3f;
+        border-radius: 999px;
+        padding: 2px 8px;
+    }
+
+    .sidebar:not(.is-open) > :not(.sidebar-title) {
+        display: none !important;
+    }
+
+    .sidebar.is-open {
+        padding: 0 16px 16px !important;
+    }
+
+    .sidebar.is-open .sidebar-title {
+        margin: 0 -16px 12px !important;
+    }
+
+    .sidebar .filter-group {
+        display: block;
+        width: 100% !important;
+        margin-right: 0 !important;
+    }
+
+    .year-range {
+        display: flex;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 8px;
+    }
+
+    .year-range input {
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto !important;
+    }
+
+    #clearFiltersBtn {
+        width: 100%;
+        min-height: 42px;
+    }
+
+    /* Wyszukiwarka + sortowanie */
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 10px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .search-box {
+        min-width: 0 !important;
+        max-width: none !important;
+        width: 100%;
+    }
+
+    .toolbar-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px !important;
+        min-width: 0;
+    }
+
+    .sort-control {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .sort-control label {
+        flex-shrink: 0;
+    }
+
+    .sort-control select {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        max-width: none !important;
+        min-height: 42px;
+    }
+
+    .toolbar .btn-icon {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+    }
+
+    .view-toggle {
+        flex-shrink: 0;
+    }
+
+    /* Pola formularzy 16 px — iPhone nie powiększa wtedy strony przy wpisywaniu */
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+
+    /* ---------- Karty ---------- */
+    .collection-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+    }
+
+    .item-card {
+        min-width: 0;
+    }
+
+    .card-name {
+        overflow-wrap: anywhere;
+    }
+
+    .card-actions {
+        gap: 8px;
+    }
+
+    .card-actions .btn {
+        flex: 1 1 0;
+        min-height: 40px;
+        min-width: 0;
+        padding: 8px 6px;
+    }
+
+    /* Widok listy: zdjęcie po lewej, opis po prawej, przyciski pod spodem */
+    .collection-grid.list-view .item-card {
+        display: grid !important;
+        grid-template-columns: 92px minmax(0, 1fr);
+        grid-template-areas:
+            "img head"
+            "img body"
+            "act act";
+        align-items: start;
+    }
+
+    .collection-grid.list-view .card-header {
+        grid-area: head;
+        flex-direction: row !important;
+        justify-content: space-between;
+        min-width: 0 !important;
+        border-right: none !important;
+        padding: 8px 10px 0 !important;
+        background: transparent !important;
+    }
+
+    .collection-grid.list-view .card-image {
+        grid-area: img;
+        width: 92px !important;
+        height: 100% !important;
+        min-height: 92px;
+        border-right: 1px solid #eee;
+    }
+
+    .collection-grid.list-view .card-body {
+        grid-area: body;
+        display: block !important;
+        padding: 6px 10px 10px !important;
+        min-width: 0;
+    }
+
+    .collection-grid.list-view .card-name {
+        font-size: 1rem;
+    }
+
+    .collection-grid.list-view .card-details {
+        margin-top: 6px !important;
+    }
+
+    .collection-grid.list-view .card-actions {
+        grid-area: act;
+        flex-direction: row !important;
+        border-left: none !important;
+        border-top: 1px solid #eee !important;
+    }
+
+    /* ---------- Stronicowanie ---------- */
+    .pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px !important;
+    }
+
+    .pagination-btn {
+        min-height: 40px;
+        min-width: 40px;
+    }
+
+    /* ---------- Stopka ze statystykami ---------- */
+    .footer {
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .stats {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 2px 14px !important;
+    }
+
+    /* ---------- Okienka (dodawanie, kupowanie, eksport, ustawienia) ----------
+       Mieszczą się w ekranie, przewija się tylko środek,
+       nagłówek z ✕ i przyciski Zapisz/Anuluj są zawsze widoczne. */
+    .modal-overlay {
+        align-items: center;
+        padding: 8px;
+    }
+
+    .modal,
+    .modal-buy,
+    .modal-export,
+    .modal-settings,
+    .modal-card-preview,
+    .modal-small {
+        width: 100% !important;
+        max-width: 560px !important;
+        margin: 0 !important;
+        max-height: calc(100vh - 16px) !important;
+        max-height: calc(100dvh - 16px) !important;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg-secondary);
+        padding: 12px 12px 12px 16px !important;
+        gap: 8px;
+    }
+
+    .modal-header h2 {
+        font-size: 1.1rem !important;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .btn-close {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem !important;
+        border-radius: 10px;
+    }
+
+    .modal-body,
+    .modal form {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    .modal .form-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .modal form {
+        padding-bottom: 0 !important;
+    }
+
+    .modal form .form-actions {
+        margin: 8px -16px 0;
+    }
+
+    .modal .form-actions .btn,
+    .modal-footer .btn {
+        flex: 1 1 0;
+        min-height: 44px;
+    }
+
+    .input-with-button {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .input-with-button input {
+        flex: 1 1 100% !important;
+        min-width: 0 !important;
+    }
+
+    .input-with-button .btn {
+        flex: 1 1 0;
+        min-height: 40px;
+        white-space: normal !important;
+    }
+
+    .image-upload-container {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .image-file-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .settings-item > * {
+        max-width: 100%;
+    }
+
+    .notification {
+        left: 12px !important;
+        right: 12px !important;
+        max-width: none !important;
+    }
+}
+
+@media (max-width: 440px) {
+    .logo-container .logo-icon {
+        display: none;
+    }
+}
+
+/* Bardzo wąskie telefony (np. iPhone SE 1. gen., małe Androidy) */
+@media (max-width: 380px) {
+    .header-actions .btn {
+        padding: 8px 10px !important;
+        font-size: 0.85rem !important;
+    }
+
+    .sort-control label {
+        display: none;
+    }
+
+    .card-actions .btn {
+        font-size: 0.8rem;
+    }
+}
+
+/* Telefon w poziomie: niski ekran — nagłówek nie musi być ogromny */
+@media (max-height: 480px) and (orientation: landscape) {
+    .modal,
+    .modal-buy,
+    .modal-export,
+    .modal-settings,
+    .modal-card-preview,
+    .modal-small {
+        max-height: calc(100dvh - 8px) !important;
+    }
+
+    .modal-overlay {
+        padding: 4px;
+    }
+}

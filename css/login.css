@@ -690,3 +690,62 @@ body, html {
     border-color: rgba(255, 255, 255, 0.5);
     transform: scale(1.1);
 }
+
+/* ===== Telefony: strona się przewija, nic nie jest ucięte u góry ani u dołu ===== */
+@media (max-width: 768px), (max-height: 700px) {
+    body, html {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .login-container {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100svh;
+        justify-content: flex-start;
+        /* u góry miejsce na PL|EN i przycisk trybu ciemnego */
+        padding: 64px 16px 32px;
+    }
+
+    .login-header {
+        margin-bottom: 20px;
+    }
+
+    .login-title {
+        font-size: clamp(1.35rem, 6.5vw, 1.8rem);
+        line-height: 1.2;
+    }
+
+    .auth-forms {
+        width: 100%;
+        max-width: 440px;
+    }
+
+    .form-group input {
+        font-size: 16px; /* bez automatycznego powiększania na iPhonie */
+    }
+
+    /* przełączniki w górnych rogach, przewijają się z treścią —
+       nie zasłaniają pól formularza */
+    body > .lang-switch.is-floating {
+        position: absolute;
+    }
+
+    .btn-theme-login {
+        position: absolute;
+        top: 12px;
+        right: 16px;
+        bottom: auto;
+        padding: 6px 10px;
+        font-size: 1.1rem;
+    }
+}
+
+/* Wyższe telefony: formularz ładnie wyśrodkowany, gdy się mieści */
+@media (max-width: 768px) and (min-height: 760px) {
+    .login-container {
+        justify-content: center;
+    }
+}

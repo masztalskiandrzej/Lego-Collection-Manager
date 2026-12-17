@@ -225,6 +225,8 @@
             pointer-events: none;
         }
     </style>
+    <!-- Wygląd na telefonach (musi być po stylach powyżej) -->
+    <link rel="stylesheet" href="css/mobile.css?v=1">
 </head>
 <body>
     <div class="app-container">
@@ -257,6 +259,11 @@
                     <span data-i18n="nav.toSets">Przejdź do zestawów</span>
                     <span class="nav-dropdown-arrow">→</span>
                 </a>
+                <a href="https://www.lego.com" target="_blank" rel="noopener" class="nav-dropdown-item nav-dropdown-mobile-only">
+                    <span class="nav-dropdown-icon">🧱</span>
+                    <span>LEGO.com</span>
+                    <span class="nav-dropdown-arrow">↗</span>
+                </a>
             </nav>
             <div class="header-actions">
                 <a href="https://www.lego.com" target="_blank" class="btn btn-lego" title="Odwiedź LEGO.com" data-i18n-title="nav.legoCom">🧱 LEGO.com</a>
@@ -283,7 +290,7 @@
         <main class="main-content">
             <!-- Sidebar Filters -->
             <aside class="sidebar">
-                <h2 class="sidebar-title" data-i18n="filters.title">Filtry</h2>
+                <h2 class="sidebar-title"><span data-i18n="filters.title">Filtry</span></h2>
 
                 <!-- Type filter removed - this is minifigures only page -->
 
@@ -730,6 +737,7 @@
     <script src="js/shared/export-import.js"></script>
     <script src="js/shared/social-sharing.js"></script>
     <script src="js/shared/ai-vision.js"></script>
+    <script src="js/shared/mobile.js"></script>
 
     <!-- Initialize modules after all loaded -->
     <script>
