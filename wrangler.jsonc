@@ -13,5 +13,8 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  // Wymagane przez Cloudflare do buildów podglądowych PR (`wrangler preview`).
+  // Podgląd nie uruchamia crona — działa on tylko w wersji produkcyjnej.
+  "previews": {}
 }
