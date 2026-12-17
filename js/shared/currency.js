@@ -16,7 +16,6 @@
  *   Currency.amount(item, 'pricePaid')    -> kwota w bieżącej walucie (liczba)
  *   Currency.convert(10, 'USD', 'PLN')
  *   await Currency.ready()                -> czeka na kursy (jeśli potrzebne)
- *   await Currency.fetchSetValue('75192') -> { value, currency, kind, usd } | null
  */
 (function () {
     const LANG_CURRENCY = { pl: 'PLN', en: 'USD' };
@@ -137,19 +136,6 @@
         return rates;
     }
 
-    /**
-     * Wycena zestawu z BrickEconomy (przez Workera) w bieżącej walucie.
-     * Zwraca null, gdy BrickEconomy nie zna numeru albo usługa jest niedostępna.
-     */
-    async function fetchSetValue(number, currency) {
-        const c = currency || code();
-        const n = String(number || '').trim();
-        if (!n) return null;
-        const data = await fetchJson('/api/set-value?number=' + encodeURIComponent(n) + '&currency=' + encodeURIComponent(c));
-        if (!data || !data.found || !(data.value > 0)) return null;
-        return data;
-    }
-
     document.addEventListener('languagechange', function () {
         if (code() !== 'USD') loadRates();
     });
@@ -165,7 +151,6 @@
         amount: amount,
         itemCurrency: itemCurrency,
         ready: ready,
-        loadRates: loadRates,
-        fetchSetValue: fetchSetValue
+        loadRates: loadRates
     };
 })();

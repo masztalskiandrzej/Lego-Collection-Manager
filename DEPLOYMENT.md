@@ -37,7 +37,7 @@ Konfiguracja jest w repo: `wrangler.jsonc`, `worker/index.js`, `_headers`, `.ass
 
 - Pliki strony serwuje Cloudflare bezpośrednio. Pliki z `.assetsignore` (kod Supabase, narzędzia, dokumentacja) nie są publikowane.
 - `worker/index.js` ma zadanie cron (codziennie 6:00 UTC), które odpytuje Supabase, żeby darmowy projekt nie był wstrzymywany.
-- `worker/index.js` obsługuje też `/api/rates` (kursy USD→PLN/EUR z EBC, zapas NBP) i `/api/set-value?number=75192&currency=PLN` (wycena z badge'a BrickEconomy). Na lokalnym serwerze (`start-server`) tych adresów nie ma, więc automatyczna wycena działa dopiero po wdrożeniu (albo z `npx wrangler dev`).
+- `worker/index.js` obsługuje też `/api/rates` (kursy USD→PLN/EUR z EBC, zapas NBP) do przeliczania kwot między walutami. Na lokalnym serwerze (`start-server`) tego adresu nie ma, wtedy strona pyta EBC bezpośrednio.
 - `_headers`: krótki cache dla JS/CSS (5 min), żeby poprawki szybko docierały.
 
 Pierwsze podłączenie (raz, w panelu Cloudflare):
