@@ -1474,7 +1474,13 @@ const App = {
     },
 
     /**
-     * Podgląd wartości zestawu na BrickEconomy w modalu (iframe).
+     * Podgląd wartości zestawu na BrickEconomy w modalu.
+     *
+     * BrickEconomy wysyła teraz nagłówek X-Frame-Options: SAMEORIGIN, więc
+     * ich strony nie da się już osadzić w iframe (przeglądarka pokazywała
+     * „strona niedostępna"). Zamiast tego pokazujemy ich oficjalny, darmowy
+     * badge wartości (obrazek SVG, wolno go osadzać) oraz przyciski, które
+     * otwierają BrickEconomy i przewodnik cen BrickLink w nowej karcie.
      */
     showBePreview() {
         const numInput = document.getElementById('itemNumber');
@@ -1485,22 +1491,44 @@ const App = {
             return;
         }
 
-        // BE wymaga sluga w URL zestawu; stabilnaalternatywa to search z numerem
+        // Numer bez wariantu do wyszukiwarki, z wariantem (-1) do badge'a / BrickLink
         const bare = num.replace(/-\d+$/, '');
-        const url = 'https://www.brickeconomy.com/set/search?query=' + encodeURIComponent(bare);
+        const full = /-\d+$/.test(num) ? num : num + '-1';
+        const enc = encodeURIComponent;
+        const beSearchUrl = 'https://www.brickeconomy.com/set/search?query=' + enc(bare);
+        const badgeUrl = 'https://www.brickeconomy.com/badge/set/' + enc(full) + '.svg';
+        const blPriceUrl = 'https://www.bricklink.com/catalogPG.asp?S=' + enc(full);
+        const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
         const overlay = document.createElement('div');
         overlay.className = 'modal-overlay active';
         overlay.style.zIndex = '10060';
         overlay.innerHTML =
-            '<div class="modal" style="max-width:720px">' +
-                '<div class="modal-header"><h2>BrickEconomy — ' + num + '</h2>' +
+            '<div class="modal" style="max-width:480px">' +
+                '<div class="modal-header"><h2>' + t('be.title', { n: esc(num) }) + '</h2>' +
                 '<button type="button" class="btn-close" data-close="1">&times;</button></div>' +
-                '<div class="modal-body" style="padding:10px">' +
-                    '<iframe src="' + url + '" style="width:100%;height:64vh;border:0;border-radius:8px;background:#fff" ' +
-                    'title="BrickEconomy" loading="lazy"></iframe>' +
+                '<div class="modal-body" style="padding:16px;text-align:center">' +
+                    '<a href="' + beSearchUrl + '" target="_blank" rel="noopener noreferrer" data-be-badge-link="1">' +
+                        '<img src="' + badgeUrl + '" alt="' + esc(t('card.be')) + '" width="340" height="84" ' +
+                        'style="max-width:100%;height:auto;background:#fff;border-radius:8px" data-be-badge="1">' +
+                    '</a>' +
+                    '<p data-be-missing="1" style="display:none;margin:8px 0">' + t('be.noBadge') + '</p>' +
+                    '<p style="margin:12px 0;opacity:.8">' + t('be.hint') + '</p>' +
+                    '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
+                        '<a class="btn btn-primary" href="' + beSearchUrl + '" target="_blank" rel="noopener noreferrer">' + t('be.openBe') + '</a>' +
+                        '<a class="btn btn-secondary" href="' + blPriceUrl + '" target="_blank" rel="noopener noreferrer">' + t('be.openBl') + '</a>' +
+                    '</div>' +
                 '</div>' +
             '</div>';
+
+        // Brak badge'a (nieznany numer / błąd sieci) — schowaj obrazek, pokaż komunikat
+        const badge = overlay.querySelector('[data-be-badge]');
+        badge.addEventListener('error', () => {
+            const link = overlay.querySelector('[data-be-badge-link]');
+            if (link) link.style.display = 'none';
+            const missing = overlay.querySelector('[data-be-missing]');
+            if (missing) missing.style.display = '';
+        });
 
         const close = () => overlay.remove();
         overlay.addEventListener('click', (e) => {
