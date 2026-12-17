@@ -22,8 +22,8 @@ const ExportImport = {
 
             // Define CSV headers based on collection type
             const headers = collectionType === 'sets'
-                ? ['Name', 'Set Number', 'Theme', 'Year', 'Status', 'Piece Count', 'Price Paid', 'Market Value', 'Currency', 'Condition', 'Location', 'Notes', 'Date Added', 'Image URL']
-                : ['Name', 'Figure Number', 'Theme', 'Year', 'Status', 'Price Paid', 'Market Value', 'Currency', 'Condition', 'Location', 'Notes', 'Date Added', 'Image URL'];
+                ? ['Name', 'Set Number', 'Series', 'Year', 'Status', 'Piece Count', 'Price Paid', 'Market Value', 'Currency', 'Condition', 'Location', 'Notes', 'Date Added', 'Image URL']
+                : ['Name', 'Figure Number', 'Series', 'Year', 'Status', 'Price Paid', 'Market Value', 'Currency', 'Condition', 'Location', 'Notes', 'Date Added', 'Image URL'];
 
             // Convert collection data to CSV rows
             const csvRows = [];
