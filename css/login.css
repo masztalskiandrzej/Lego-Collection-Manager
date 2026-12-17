@@ -809,7 +809,7 @@ html[data-theme="dark"] { background: #06162a; }
 @media (min-width: 900px) and (min-aspect-ratio: 23/20) {
     .login-container {
         align-items: flex-start;
-        padding-left: clamp(40px, 7vw, 140px);
+        padding-left: max(40px, calc(26vw - 210px));
         padding-right: 20px;
     }
 

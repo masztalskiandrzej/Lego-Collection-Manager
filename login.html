@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-    <link rel="stylesheet" href="css/login.css?v=4">
+    <link rel="stylesheet" href="css/login.css?v=5">
     <!-- Tryb ciemny przed narysowaniem strony (ten sam zapis co w Zestawach i Minifigurkach) -->
     <script>
         if (localStorage.getItem('darkMode') === 'true') document.documentElement.setAttribute('data-theme', 'dark');
@@ -233,11 +233,12 @@
             layout: function (aspect) {
                 const W = window.innerWidth, H = window.innerHeight;
                 if (aspect > 1.15 && W >= 900) {
-                    // te same liczby co w css/login.css: lewy margines clamp(40px, 7vw, 140px) + karta 420px
-                    const cardRight = Math.min(140, Math.max(40, 0.07 * W)) + 420;
+                    // te same liczby co w css/login.css: środek karty (420px) w ok. 26% szerokości ekranu
+                    const cardRight = Math.max(40, 0.26 * W - 210) + 420;
                     const freeHalf = (W - cardRight) / 2;
-                    const fov = Math.min(0.6, Math.max(0.36, (0.15 * H) / freeHalf));
-                    return { shift: [((cardRight + freeHalf) / W) * 2 - 1, 0.02], fov: fov };
+                    // kostka z płytką o ok. 25% mniejsza niż wypełnienie całego wolnego miejsca, lekko w prawo
+                    const fov = 1.33 * Math.min(0.6, Math.max(0.36, (0.15 * H) / freeHalf));
+                    return { shift: [((cardRight + freeHalf + 0.03 * W) / W) * 2 - 1, 0.02], fov: fov };
                 }
                 if (aspect > 1.15) return { shift: [Math.min(0.6, 0.3 + 0.3 * (aspect - 1)), -0.08], fov: 0.6 };
                 return { shift: [0, 0.66], fov: Math.max(0.6, 0.42 / aspect) };
