@@ -85,12 +85,37 @@ window.BuyLinks = {
                 return `LEGO ${item.setNumber} ${item.name}`;
 
             case 'minifigs':
-                // Minifigures: "LEGO sw0999 Luke Skywalker"
-                return `LEGO ${item.figureNumber} ${item.name}`;
+                // Minifigures: sama nazwa, np. "Astromech Droid, C1-10P (Chopper), White Body".
+                // Bez "LEGO" i numeru figurki — z nimi BrickLink nic nie znajduje.
+                return this.cleanMinifigName(item.name || item.title || '', item.figureNumber);
 
             default:
                 return item.name || item.title || '';
         }
+    },
+
+    /**
+     * Usuń z nazwy figurki przedrostek "LEGO" i numer (np. "fig-014294", "sw0999"),
+     * jeśli trafiły do nazwy przy imporcie.
+     * @param {string} name - Nazwa figurki
+     * @param {string} [figureNumber] - Numer figurki
+     * @returns {string}
+     */
+    cleanMinifigName(name, figureNumber) {
+        let result = String(name).trim();
+        const escape = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        let prev;
+        do {
+            prev = result;
+            result = result.replace(/^LEGO\b[\s:,-]*/i, '');
+            result = result.replace(/^#?fig-\d+\b[\s:,-]*/i, '');
+            if (figureNumber) {
+                const num = escape(String(figureNumber).trim());
+                if (num) result = result.replace(new RegExp(`^#?${num}(?![\\w-])[\\s:,-]*`, 'i'), '');
+            }
+            result = result.trim();
+        } while (result !== prev);
+        return result || String(name).trim();
     },
 
     /**
