@@ -28,11 +28,12 @@
         };
 
         for (const it of items) {
-            const val = parseFloat(it.pricePaid) || 0;
+            // Kwoty w walucie bieżącego języka (patrz currency.js)
+            const val = window.Currency ? window.Currency.amount(it, 'pricePaid') : (parseFloat(it.pricePaid) || 0);
             stats.totalValue += val;
             stats.totalPieces += parseInt(it.pieceCount, 10) || 0;
 
-            const mv = parseFloat(it.marketValue) || 0;
+            const mv = window.Currency ? window.Currency.amount(it, 'marketValue') : (parseFloat(it.marketValue) || 0);
             if (mv > 0) {
                 stats.marketValue += mv;
                 if (val > 0) {
@@ -70,7 +71,9 @@
                 const sets = window.createSupabaseStorage('setsCollection', () => window.Auth.getUserId());
                 const figs = window.createSupabaseStorage('minifigsCollection', () => window.Auth.getUserId());
                 const [setsItems, figItems] = await Promise.all([sets.getCollection(), figs.getCollection()]);
-                this.renderInto(el, setsItems.concat(figItems));
+                const all = setsItems.concat(figItems);
+                if (window.Currency) await window.Currency.ready(all);
+                this.renderInto(el, all);
                 el.style.display = 'block';
             } catch (e) {
                 el.style.display = 'none';
@@ -80,7 +83,7 @@
         renderInto(el, items) {
             const t = window.I18N ? window.I18N.t.bind(window.I18N) : function (k) { return k; };
             const s = aggregate(items);
-            const money = function (v) { return '$' + (Math.round(v * 100) / 100).toFixed(2); };
+            const money = function (v) { return window.Currency ? window.Currency.format(v) : '$' + (Math.round(v * 100) / 100).toFixed(2); };
 
             if (s.total === 0) {
                 el.innerHTML =

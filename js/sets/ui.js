@@ -121,9 +121,10 @@ const UI = {
         const numberLabel = '#';
 
         // Format price
-        const price = item.pricePaid ? `$${parseFloat(item.pricePaid).toFixed(2)}` : '-';
-        const mv = parseFloat(item.marketValue) || 0;
-        const pp = parseFloat(item.pricePaid) || 0;
+        // Kwoty w walucie bieżącego języka (patrz js/shared/currency.js)
+        const pp = Currency.amount(item, 'pricePaid');
+        const mv = Currency.amount(item, 'marketValue');
+        const price = pp ? Currency.format(pp) : '-';
         const roi = (mv > 0 && pp > 0) ? ((mv - pp) / pp) * 100 : null;
 
         // Build details array
@@ -155,7 +156,7 @@ const UI = {
                         <p class="card-info">${this.escapeHtml(item.theme)} ${item.year ? `&bull; ${item.year}` : ''}</p>
                         ${item.pieceCount ? `<p class="card-info">${t('card.pieces', { n: item.pieceCount.toLocaleString() })}</p>` : ''}
                         <p class="card-info"><strong>${price}</strong></p>
-                        ${mv > 0 ? `<p class="card-info"><strong>$${mv.toFixed(2)}</strong>${roi !== null ? ` <span class="roi-badge ${roi >= 0 ? 'roi-up' : 'roi-down'}">${roi >= 0 ? '&#9650; +' : '&#9660; '}${roi.toFixed(0)}%</span>` : ''}${item.setNumber ? ` <a class="card-be-link" href="https://www.brickeconomy.com/set/search?query=${item.setNumber}" target="_blank" rel="noopener" title="${t('card.be')}">&#8599;</a>` : ''}</p>` : ''}
+                        ${mv > 0 ? `<p class="card-info"><strong>${Currency.format(mv)}</strong>${roi !== null ? ` <span class="roi-badge ${roi >= 0 ? 'roi-up' : 'roi-down'}">${roi >= 0 ? '&#9650; +' : '&#9660; '}${roi.toFixed(0)}%</span>` : ''}${item.setNumber ? ` <a class="card-be-link" href="https://www.brickeconomy.com/set/search?query=${item.setNumber}" target="_blank" rel="noopener" title="${t('card.be')}">&#8599;</a>` : ''}</p>` : ''}
                     </div>
                     ${details.length > 0 ? `
                         <div class="card-details">
@@ -206,7 +207,7 @@ const UI = {
     renderStats(stats) {
         this.elements.totalItems.textContent = stats.total;
         this.elements.totalPieces.textContent = stats.totalPieces ? stats.totalPieces.toLocaleString() : 0;
-        this.elements.totalValue.textContent = `$${stats.totalValue.toFixed(2)}`;
+        this.elements.totalValue.textContent = Currency.format(stats.totalValue);
     },
 
     /**
@@ -220,6 +221,7 @@ const UI = {
 
         // Reset form
         form.reset();
+        form.dataset.currency = Currency.code();
         document.getElementById('itemId').value = '';
         document.getElementById('itemType').value = 'set';
 
@@ -236,8 +238,11 @@ const UI = {
             document.getElementById('itemYear').value = item.year || '';
             document.getElementById('itemStatus').value = item.status || 'owned';
             document.getElementById('itemPieceCount').value = item.pieceCount || '';
-            document.getElementById('itemPrice').value = item.pricePaid || '';
-            document.getElementById('itemMarketValue').value = item.marketValue || '';
+            // Kwoty pokazujemy (i zapiszemy) w walucie bieżącego języka
+            const pp = Currency.amount(item, 'pricePaid');
+            const mv = Currency.amount(item, 'marketValue');
+            document.getElementById('itemPrice').value = pp ? pp.toFixed(2) : '';
+            document.getElementById('itemMarketValue').value = mv ? mv.toFixed(2) : '';
             document.getElementById('itemCondition').value = item.condition || 'new';
             document.getElementById('itemLocation').value = item.location || '';
             document.getElementById('itemNotes').value = item.notes || '';
@@ -391,6 +396,8 @@ const UI = {
             pieceCount: parseInt(document.getElementById('itemPieceCount').value) || null,
             pricePaid: parseFloat(document.getElementById('itemPrice').value) || 0,
             marketValue: parseFloat(document.getElementById('itemMarketValue').value) || null,
+            // Waluta, w której wpisano kwoty (ustalona przy otwarciu formularza)
+            currency: this.elements.itemForm.dataset.currency || Currency.code(),
             condition: document.getElementById('itemCondition').value,
             location: document.getElementById('itemLocation').value.trim(),
             notes: document.getElementById('itemNotes').value.trim()

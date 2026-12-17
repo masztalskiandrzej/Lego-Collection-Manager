@@ -349,12 +349,15 @@ function createSupabaseStorage(collectionType, getUserId) {
 
         async getStats() {
             const items = await this.getCollection();
+            // Suma w walucie bieżącego języka (przedmioty mogą mieć różne waluty)
+            if (window.Currency) await window.Currency.ready(items);
+            const money = (item) => window.Currency ? window.Currency.amount(item, 'pricePaid') : (parseFloat(item.pricePaid) || 0);
             const stats = {
                 total: items.length,
                 owned: items.filter(item => item.status === 'owned').length,
                 wishlist: items.filter(item => item.status === 'wishlist').length,
                 sold: items.filter(item => item.status === 'sold').length,
-                totalValue: items.reduce((sum, item) => sum + (parseFloat(item.pricePaid) || 0), 0),
+                totalValue: items.reduce((sum, item) => sum + money(item), 0),
                 totalPieces: items.reduce((sum, item) => sum + (parseInt(item.pieceCount, 10) || 0), 0)
             };
             if (itemType === 'set') {

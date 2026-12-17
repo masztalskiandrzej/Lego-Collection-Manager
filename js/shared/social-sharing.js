@@ -244,7 +244,7 @@ const SocialSharing = {
                             font-weight: 700;
                             color: #4CAF50;
                             margin-bottom: 5px;
-                        ">$${Math.round(data.totalValue || 0)}</div>
+                        ">${(window.Currency ? window.Currency.format((data.totalValue || 0), { decimals: 0 }) : '$' + Math.round((data.totalValue || 0)))}</div>
                         <div style="
                             font-size: 12px;
                             color: #666;
@@ -415,7 +415,7 @@ const SocialSharing = {
         return t('share.textBody', {
             type: typeLabel,
             items: data.totalItems,
-            value: '$' + Math.round(data.totalValue),
+            value: (window.Currency ? window.Currency.format((data.totalValue || 0), { decimals: 0 }) : '$' + Math.round((data.totalValue || 0))),
             themes: data.themes?.length || 0
         });
     }
