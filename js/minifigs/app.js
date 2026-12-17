@@ -34,6 +34,12 @@ const App = {
         UI.init();
         this.loadViewPrefs();
 
+        // Zmiana języka = zmiana waluty (PL: zł, EN: $) — przelicz i odśwież kwoty.
+        // currencyrates: przyszły świeże kursy walut.
+        const rerender = () => { if (this._loadedOnce) this.refresh(); };
+        document.addEventListener('languagechange', rerender);
+        document.addEventListener('currencyrates', rerender);
+
         // Wait for Auth module to be available (polling mechanism)
         let authWaitCount = 0;
         const MAX_AUTH_WAIT = 50; // 5 seconds max
@@ -797,8 +803,8 @@ const App = {
                     valueB = b.year || 0;
                     break;
                 case 'price':
-                    valueA = parseFloat(a.pricePaid) || 0;
-                    valueB = parseFloat(b.pricePaid) || 0;
+                    valueA = Currency.amount(a, 'pricePaid');
+                    valueB = Currency.amount(b, 'pricePaid');
                     break;
                 case 'dateAdded':
                     valueA = a.dateAdded || '';
@@ -831,6 +837,7 @@ const App = {
      * Full refresh of the UI
      */
     async refresh() {
+        this._loadedOnce = true;
         UI.showSkeleton();
 
         try {
@@ -1410,7 +1417,7 @@ const App = {
 
             // Update summary UI
             document.getElementById('summaryTotalItems').textContent = summary.totalItems;
-            document.getElementById('summaryTotalValue').textContent = `$${Math.round(summary.totalValue)}`;
+            document.getElementById('summaryTotalValue').textContent = Currency.format(summary.totalValue, { decimals: 0 });
             document.getElementById('summaryThemes').textContent = summary.themes.length;
             document.getElementById('summaryImages').textContent = `${summary.itemsWithImages}/${summary.totalItems}`;
 

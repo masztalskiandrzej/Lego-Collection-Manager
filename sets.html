@@ -396,7 +396,7 @@
             <div class="stats" id="stats">
                 <span class="stat-item"><strong id="totalItems">0</strong> <span data-i18n="footer.setsWord">zestawów</span></span>
                 <span class="stat-item"><strong id="totalPieces">0</strong> <span data-i18n="footer.totalPieces">łącznie elementów</span></span>
-                <span class="stat-item"><span data-i18n="footer.value">Wartość:</span> <strong id="totalValue">$0.00</strong></span>
+                <span class="stat-item"><span data-i18n="footer.value">Wartość:</span> <strong id="totalValue">&ndash;</strong></span>
             </div>
         </footer>
     </div>
@@ -457,7 +457,7 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="itemPrice" data-i18n="form.price">Cena ($)</label>
+                        <label for="itemPrice" data-i18n="form.price">Cena (zł)</label>
                         <input type="number" id="itemPrice" min="0" step="0.01" placeholder="0.00">
                     </div>
                     <div class="form-group">
@@ -471,7 +471,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="itemMarketValue" data-i18n="form.marketValue">Wartość rynkowa ($)</label>
+                    <label for="itemMarketValue" data-i18n="form.marketValue">Wartość rynkowa (zł)</label>
                     <div class="input-with-button">
                         <input type="number" id="itemMarketValue" min="0" step="0.01" placeholder="0.00">
                         <button type="button" class="btn btn-small btn-secondary" id="bePreviewBtn" data-i18n="form.beCheck">💰 Sprawdź</button>
@@ -566,7 +566,7 @@
                         </div>
                         <div class="summary-stat">
                             <span class="stat-label" data-i18n="export.totalValue">Łączna wartość:</span>
-                            <span class="stat-value" id="summaryTotalValue">$0</span>
+                            <span class="stat-value" id="summaryTotalValue">&ndash;</span>
                         </div>
                         <div class="summary-stat">
                             <span class="stat-label" data-i18n="export.themes">Motywy:</span>
@@ -728,6 +728,7 @@
     <!-- Shared Modules (Regular Scripts - no ES6 modules) -->
     <script src="js/shared/supabase-config.js"></script>
     <script src="js/shared/i18n.js"></script>
+    <script src="js/shared/currency.js"></script>
     <script src="js/shared/dialogs.js"></script>
     <script src="js/shared/lightbox.js"></script>
     <script src="js/shared/auth.js"></script>
@@ -915,7 +916,7 @@
                 if (!collection || collection.length === 0) {
                     // Show empty stats
                     document.getElementById('summaryTotalItems').textContent = '0';
-                    document.getElementById('summaryTotalValue').textContent = '$0';
+                    document.getElementById('summaryTotalValue').textContent = Currency.format(0, { decimals: 0 });
                     document.getElementById('summaryThemes').textContent = '0';
                     document.getElementById('summaryImages').textContent = '0/0';
                     return;
@@ -936,7 +937,7 @@
 
                 // Update UI with real data
                 document.getElementById('summaryTotalItems').textContent = summary.totalItems;
-                document.getElementById('summaryTotalValue').textContent = `$${Math.round(summary.totalValue)}`;
+                document.getElementById('summaryTotalValue').textContent = Currency.format(summary.totalValue, { decimals: 0 });
                 document.getElementById('summaryThemes').textContent = summary.themes.length;
                 document.getElementById('summaryImages').textContent = `${summary.itemsWithImages}/${summary.totalItems}`;
 

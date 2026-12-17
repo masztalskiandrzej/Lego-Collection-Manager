@@ -192,7 +192,7 @@
             'form.status': 'Status *',
             'form.pieceCount': 'Liczba elementów',
             'form.piecePh': 'np. 7541',
-            'form.price': 'Cena ($)',
+            'form.price': 'Cena ({cur})',
             'form.condition': 'Stan',
             'form.location': 'Lokalizacja',
             'form.locationSetPh': 'np. Półka A',
@@ -271,7 +271,7 @@
             'mf.fromSet': 'z zestawu {set}',
             'dash.title': '📊 Twoja kolekcja w liczbach',
             'dash.teaser': '📊 Statystyki kolekcji',
-            'form.marketValue': 'Wartość rynkowa ($)',
+            'form.marketValue': 'Wartość rynkowa ({cur})',
             'form.beCheck': '💰 Sprawdź',
             'card.be': 'Zobacz wartość na BrickEconomy',
             'be.title': 'Wartość zestawu {n}',
@@ -279,6 +279,13 @@
             'be.noBadge': 'BrickEconomy nie ma jeszcze wyceny dla tego numeru. Spróbuj wyszukać go na stronie.',
             'be.openBe': 'Otwórz BrickEconomy',
             'be.openBl': 'Ceny na BrickLink',
+            'be.filled': 'Wpisano wartość rynkową z BrickEconomy: {v}',
+            'be.filledRetail': 'Zestaw jest jeszcze w sprzedaży, wpisano cenę katalogową z BrickEconomy: {v}',
+            'be.fetching': 'Pobieram wartość…',
+            'be.valueLabel': 'Wartość rynkowa (BrickEconomy)',
+            'be.retailLabel': 'Cena katalogowa (BrickEconomy)',
+            'be.converted': 'Przeliczono z {usd} po kursie {rate} ({date}).',
+            'be.unavailable': 'Nie udało się pobrać wartości automatycznie. Możesz sprawdzić ją na BrickEconomy poniżej.',
             'dash.marketValue': 'wartość rynkowa',
             'dash.compareTitle': 'Rynek vs cena zakupu',
             'dash.purchaseSum': 'Suma cen zakupu',
@@ -577,7 +584,7 @@
             'form.status': 'Status *',
             'form.pieceCount': 'Piece Count',
             'form.piecePh': 'e.g., 7541',
-            'form.price': 'Price Paid ($)',
+            'form.price': 'Price Paid ({cur})',
             'form.condition': 'Condition',
             'form.location': 'Location',
             'form.locationSetPh': 'e.g., Display shelf A',
@@ -656,7 +663,7 @@
             'mf.fromSet': 'from set {set}',
             'dash.title': '📊 Your collection in numbers',
             'dash.teaser': '📊 Overall Statistics',
-            'form.marketValue': 'Market value ($)',
+            'form.marketValue': 'Market value ({cur})',
             'form.beCheck': '💰 Check',
             'card.be': 'View value on BrickEconomy',
             'be.title': 'Value of set {n}',
@@ -664,6 +671,13 @@
             'be.noBadge': 'BrickEconomy has no estimate for this number yet. Try searching for it on their site.',
             'be.openBe': 'Open BrickEconomy',
             'be.openBl': 'BrickLink prices',
+            'be.filled': 'Market value from BrickEconomy filled in: {v}',
+            'be.filledRetail': 'This set is still on sale, filled in the BrickEconomy retail price: {v}',
+            'be.fetching': 'Fetching value…',
+            'be.valueLabel': 'Market value (BrickEconomy)',
+            'be.retailLabel': 'Retail price (BrickEconomy)',
+            'be.converted': 'Converted from {usd} at {rate} ({date}).',
+            'be.unavailable': 'Could not fetch the value automatically. You can check it on BrickEconomy below.',
             'dash.marketValue': 'market value',
             'dash.compareTitle': 'Market vs purchase price',
             'dash.purchaseSum': 'Purchase prices total',
@@ -816,6 +830,10 @@
             for (const k in vars) {
                 s = s.split('{' + k + '}').join(vars[k]);
             }
+        }
+        // {cur} -> symbol waluty bieżącego języka (zł / $), patrz currency.js
+        if (s.indexOf('{cur}') !== -1) {
+            s = s.split('{cur}').join(window.Currency ? window.Currency.symbol() : (current === 'pl' ? 'zł' : '$'));
         }
         return s;
     }

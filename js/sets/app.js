@@ -46,6 +46,12 @@ const App = {
         UI.init();
         this.loadViewPrefs();
 
+        // Zmiana języka = zmiana waluty (PL: zł, EN: $) — przelicz i odśwież kwoty.
+        // currencyrates: przyszły świeże kursy walut.
+        const rerender = () => { if (this._loadedOnce) this.refresh(); };
+        document.addEventListener('languagechange', rerender);
+        document.addEventListener('currencyrates', rerender);
+
         // Wait for Auth module to be available (polling mechanism)
         let authWaitCount = 0;
         const MAX_AUTH_WAIT = 50; // 5 seconds max
@@ -254,6 +260,15 @@ const App = {
         if (bePreviewBtn) {
             bePreviewBtn.addEventListener('click', () => {
                 this.showBePreview();
+            });
+        }
+
+        // Wartość rynkowa uzupełnia się sama po wpisaniu numeru zestawu
+        // (tylko gdy pole jest puste — nie nadpisujemy wpisanej ręcznie kwoty)
+        const itemNumberInput = document.getElementById('itemNumber');
+        if (itemNumberInput) {
+            itemNumberInput.addEventListener('change', () => {
+                this.fillMarketValue({ silent: true });
             });
         }
 
@@ -883,8 +898,8 @@ const App = {
                     valueB = b.pieceCount || 0;
                     break;
                 case 'price':
-                    valueA = parseFloat(a.pricePaid) || 0;
-                    valueB = parseFloat(b.pricePaid) || 0;
+                    valueA = Currency.amount(a, 'pricePaid');
+                    valueB = Currency.amount(b, 'pricePaid');
                     break;
                 case 'dateAdded':
                     valueA = a.dateAdded || '';
@@ -983,6 +998,7 @@ const App = {
      * Full refresh of the UI
      */
     async refresh() {
+        this._loadedOnce = true;
         UI.showSkeleton();
 
         try {
@@ -1470,6 +1486,7 @@ const App = {
             }
 
             UI.showNotification(t('msg.autoFilled'), 'success');
+            this.fillMarketValue({ silent: true });
         } catch (error) {
             Dialogs.alert(error.message || t('msg.autoFillUnavailable'), { type: 'warning' });
         } finally {
@@ -1478,21 +1495,71 @@ const App = {
     },
 
     /**
-     * Podgląd wartości zestawu na BrickEconomy w modalu.
+     * Pobierz wartość rynkową zestawu (BrickEconomy, przez Workera /api/set-value)
+     * w walucie bieżącego języka i wpisz ją w pole „Wartość rynkowa”.
      *
-     * BrickEconomy wysyła teraz nagłówek X-Frame-Options: SAMEORIGIN, więc
-     * ich strony nie da się już osadzić w iframe (przeglądarka pokazywała
-     * „strona niedostępna"). Zamiast tego pokazujemy ich oficjalny, darmowy
-     * badge wartości (obrazek SVG, wolno go osadzać) oraz przyciski, które
-     * otwierają BrickEconomy i przewodnik cen BrickLink w nowej karcie.
+     * @param {Object} opts
+     *   force  - nadpisz wartość, nawet jeśli pole jest już wypełnione
+     *   silent - bez komunikatów (wywołanie automatyczne)
+     * @returns {Promise<Object|null>} dane wyceny albo null
      */
-    showBePreview() {
+    async fillMarketValue(opts) {
+        opts = opts || {};
+        const numInput = document.getElementById('itemNumber');
+        const mvInput = document.getElementById('itemMarketValue');
+        const num = numInput ? numInput.value.trim() : '';
+        if (!num || !mvInput || !window.Currency) return null;
+        if (!opts.force && mvInput.value.trim() !== '') return null;
+
+        // Nie dubluj zapytań o ten sam numer
+        const key = num.toLowerCase();
+        if (this._mvPending === key) return null;
+        this._mvPending = key;
+        try {
+            const data = await window.Currency.fetchSetValue(num);
+            // Użytkownik w międzyczasie zmienił numer albo sam wpisał wartość
+            if (numInput.value.trim().toLowerCase() !== key) return null;
+            if (!data) return null;
+            if (!opts.force && mvInput.value.trim() !== '') return data;
+            mvInput.value = data.value.toFixed(2);
+            if (!opts.silent) {
+                const v = window.Currency.format(data.value, { currency: data.currency });
+                UI.showNotification(t(data.kind === 'retail' ? 'be.filledRetail' : 'be.filled', { v: v }), 'success');
+            }
+            return data;
+        } catch (e) {
+            if (!opts.silent) console.warn('Market value lookup failed:', e);
+            return null;
+        } finally {
+            if (this._mvPending === key) this._mvPending = null;
+        }
+    },
+
+    /**
+     * Przycisk „Sprawdź”: pobiera wartość, wpisuje ją w pole i pokazuje okno
+     * z wyceną w bieżącej walucie, oficjalnym badge'em BrickEconomy (w USD)
+     * oraz linkami do BrickEconomy i przewodnika cen BrickLink.
+     *
+     * BrickEconomy wysyła nagłówek X-Frame-Options: SAMEORIGIN, więc
+     * ich strony nie da się osadzić w iframe.
+     */
+    async showBePreview() {
         const numInput = document.getElementById('itemNumber');
         const num = numInput ? numInput.value.trim() : '';
         if (!num) {
             Dialogs.alert(t('msg.enterNumberShortSet'), { type: 'warning' });
             if (numInput) numInput.focus();
             return;
+        }
+
+        const btn = document.getElementById('bePreviewBtn');
+        const original = btn ? btn.innerHTML : '';
+        if (btn) { btn.disabled = true; btn.textContent = t('be.fetching'); }
+        let data = null;
+        try {
+            data = await this.fillMarketValue({ force: true });
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = original; }
         }
 
         // Numer bez wariantu do wyszukiwarki, z wariantem (-1) do badge'a / BrickLink
@@ -1504,6 +1571,25 @@ const App = {
         const blPriceUrl = 'https://www.bricklink.com/catalogPG.asp?S=' + enc(full);
         const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+        let valueHtml;
+        if (data) {
+            const label = t(data.kind === 'retail' ? 'be.retailLabel' : 'be.valueLabel');
+            const v = window.Currency.format(data.value, { currency: data.currency });
+            const conv = data.currency !== 'USD'
+                ? '<p style="margin:4px 0 0;font-size:.85em;opacity:.7">' + esc(t('be.converted', {
+                    usd: window.Currency.format(data.usd, { currency: 'USD' }),
+                    rate: Number(data.rate).toFixed(4),
+                    date: data.ratesDate || ''
+                })) + '</p>'
+                : '';
+            valueHtml = '<div style="margin:0 0 12px">' +
+                '<div style="font-size:.9em;opacity:.8">' + esc(label) + '</div>' +
+                '<div style="font-size:1.8em;font-weight:700">' + esc(v) + '</div>' + conv +
+                '</div>';
+        } else {
+            valueHtml = '<p style="margin:0 0 12px">' + esc(t('be.unavailable')) + '</p>';
+        }
+
         const overlay = document.createElement('div');
         overlay.className = 'modal-overlay active';
         overlay.style.zIndex = '10060';
@@ -1512,6 +1598,7 @@ const App = {
                 '<div class="modal-header"><h2>' + t('be.title', { n: esc(num) }) + '</h2>' +
                 '<button type="button" class="btn-close" data-close="1">&times;</button></div>' +
                 '<div class="modal-body" style="padding:16px;text-align:center">' +
+                    valueHtml +
                     '<a href="' + beSearchUrl + '" target="_blank" rel="noopener noreferrer" data-be-badge-link="1">' +
                         '<img src="' + badgeUrl + '" alt="' + esc(t('card.be')) + '" width="340" height="84" ' +
                         'style="max-width:100%;height:auto;background:#fff;border-radius:8px" data-be-badge="1">' +
@@ -1831,7 +1918,7 @@ const App = {
 
             // Update summary UI
             document.getElementById('summaryTotalItems').textContent = summary.totalItems;
-            document.getElementById('summaryTotalValue').textContent = `$${Math.round(summary.totalValue)}`;
+            document.getElementById('summaryTotalValue').textContent = Currency.format(summary.totalValue, { decimals: 0 });
             document.getElementById('summaryThemes').textContent = summary.themes.length;
             document.getElementById('summaryImages').textContent = `${summary.itemsWithImages}/${summary.totalItems}`;
 

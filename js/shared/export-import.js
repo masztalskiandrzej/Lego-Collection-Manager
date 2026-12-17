@@ -22,8 +22,8 @@ const ExportImport = {
 
             // Define CSV headers based on collection type
             const headers = collectionType === 'sets'
-                ? ['Name', 'Set Number', 'Theme', 'Year', 'Status', 'Piece Count', 'Price Paid', 'Condition', 'Location', 'Notes', 'Date Added', 'Image URL']
-                : ['Name', 'Figure Number', 'Theme', 'Year', 'Status', 'Price Paid', 'Condition', 'Location', 'Notes', 'Date Added', 'Image URL'];
+                ? ['Name', 'Set Number', 'Theme', 'Year', 'Status', 'Piece Count', 'Price Paid', 'Market Value', 'Currency', 'Condition', 'Location', 'Notes', 'Date Added', 'Image URL']
+                : ['Name', 'Figure Number', 'Theme', 'Year', 'Status', 'Price Paid', 'Market Value', 'Currency', 'Condition', 'Location', 'Notes', 'Date Added', 'Image URL'];
 
             // Convert collection data to CSV rows
             const csvRows = [];
@@ -42,6 +42,8 @@ const ExportImport = {
                         this.escapeCSV(item.status || ''),
                         item.pieceCount || '',
                         item.pricePaid || '',
+                        item.marketValue || '',
+                        item.currency || 'USD',
                         this.escapeCSV(item.condition || ''),
                         this.escapeCSV(item.location || ''),
                         this.escapeCSV(item.notes || ''),
@@ -55,6 +57,8 @@ const ExportImport = {
                         item.year || '',
                         this.escapeCSV(item.status || ''),
                         item.pricePaid || '',
+                        item.marketValue || '',
+                        item.currency || 'USD',
                         this.escapeCSV(item.condition || ''),
                         this.escapeCSV(item.location || ''),
                         this.escapeCSV(item.notes || ''),
@@ -351,7 +355,8 @@ const ExportImport = {
 
         return {
             totalItems: collection.length,
-            totalValue: collection.reduce((sum, item) => sum + (parseFloat(item.pricePaid) || 0), 0),
+            // Suma w walucie bieżącego języka (patrz currency.js)
+            totalValue: collection.reduce((sum, item) => sum + (window.Currency ? window.Currency.amount(item, 'pricePaid') : (parseFloat(item.pricePaid) || 0)), 0),
             themes: themes,
             hasImages: itemsWithImages > 0,
             itemsWithImages: itemsWithImages,
