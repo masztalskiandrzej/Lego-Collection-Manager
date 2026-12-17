@@ -282,6 +282,11 @@ void main() {
     const BG_TOP = '#0b2a4f';          // granat jak strona (#001f3f), odrobinę jaśniejszy u góry
     const BG_BOTTOM = '#06162a';
     const ACCENT = '#FFD500';          // żółć aplikacji
+    // jaśniejsze studio dla jasnego motywu strony logowania
+    const THEMES = {
+        dark: { top: BG_TOP, bottom: BG_BOTTOM },
+        light: { top: '#3f7fd0', bottom: '#1b4f93' }
+    };
 
     function lin(hex) {
         const n = parseInt(hex.replace('#', ''), 16);
@@ -393,7 +398,7 @@ void main() {
     const PITCH = 0.96;
     const PIXEL_BUDGET = 2200000;
 
-    function createRenderer(canvas) {
+    function createRenderer(canvas, layout) {
         const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
         if (!gl) return null;
 
@@ -424,9 +429,14 @@ void main() {
         };
 
         gl.uniform3fv(at('uPlate'), lin(PLATE_COLOR));
-        gl.uniform3fv(at('uBgTop'), lin(BG_TOP));
-        gl.uniform3fv(at('uBgBottom'), lin(BG_BOTTOM));
         gl.uniform3fv(at('uAccent'), lin(ACCENT));
+
+        function setTheme(name) {
+            const th = THEMES[name] || THEMES.dark;
+            gl.uniform3fv(at('uBgTop'), lin(th.top));
+            gl.uniform3fv(at('uBgBottom'), lin(th.bottom));
+        }
+        setTheme('dark');
 
         let quality = 1;
         let aspect = 1;
@@ -477,8 +487,14 @@ void main() {
 
             // shift: na szerokim ekranie kostka w prawej części, na wąskim nieco wyżej
             const wide = aspect > 1.15;
-            gl.uniform2f(at('uShift'), wide ? Math.min(0.42, 0.12 + 0.2 * (aspect - 1)) : 0, wide ? 0 : 0.4);
-            const fov = wide ? 0.42 : Math.max(0.42, 0.33 / aspect);
+            let shift = [wide ? Math.min(0.42, 0.12 + 0.2 * (aspect - 1)) : 0, wide ? 0 : 0.4];
+            let fov = wide ? 0.42 : Math.max(0.42, 0.33 / aspect);
+            if (layout) {
+                const l = layout(aspect);
+                if (l.shift) shift = l.shift;
+                if (l.fov) fov = l.fov;
+            }
+            gl.uniform2f(at('uShift'), shift[0], shift[1]);
             gl.uniform1f(at('uFov'), fov);
 
             // klocki
@@ -509,20 +525,24 @@ void main() {
             if (ext) ext.loseContext();
         }
 
-        return { draw: draw, resize: resize, setQuality: setQuality, dispose: dispose };
+        return { draw: draw, resize: resize, setQuality: setQuality, setTheme: setTheme, dispose: dispose };
     }
 
     // ---------------------------------------------------------------------------------------------
     // Montaż w elemencie strony
     // ---------------------------------------------------------------------------------------------
 
-    function mount(root) {
+    // opts (opcjonalnie):
+    //   theme: 'dark' | 'light'            — kolor studia za kostką (domyślnie granat jak strona główna)
+    //   layout: function (aspect) -> { shift: [x, y], fov }  — gdzie stoi kostka na ekranie
+    function mount(root, opts) {
         if (!root || root.__brickHero) return root && root.__brickHero;
+        opts = opts || {};
         const canvas = document.createElement('canvas');
         canvas.setAttribute('aria-hidden', 'true');
         canvas.className = 'brick-hero-canvas';
         root.prepend(canvas);
-        const renderer = createRenderer(canvas);
+        const renderer = createRenderer(canvas, opts.layout);
         if (!renderer) {
             canvas.remove();
             root.classList.add('brick-hero-failed');
@@ -670,11 +690,18 @@ void main() {
         });
         reduced.addEventListener('change', request);
 
+        if (opts.theme) renderer.setTheme(opts.theme);
         renderer.resize();
         render();
         request();
 
-        root.__brickHero = { dispose: renderer.dispose };
+        root.__brickHero = {
+            dispose: renderer.dispose,
+            setTheme: function (name) {
+                renderer.setTheme(name);
+                render();
+            }
+        };
         return root.__brickHero;
     }
 
