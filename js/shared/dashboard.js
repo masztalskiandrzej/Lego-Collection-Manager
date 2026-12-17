@@ -71,6 +71,7 @@
                 const sets = window.createSupabaseStorage('setsCollection', () => window.Auth.getUserId());
                 const figs = window.createSupabaseStorage('minifigsCollection', () => window.Auth.getUserId());
                 const [setsItems, figItems] = await Promise.all([sets.getCollection(), figs.getCollection()]);
+                this.renderHeroCounts(setsItems.length, figItems.length);
                 const all = setsItems.concat(figItems);
                 if (window.Currency) await window.Currency.ready(all);
                 this.renderInto(el, all);
@@ -78,6 +79,15 @@
             } catch (e) {
                 el.style.display = 'none';
             }
+        },
+
+        // Liczniki na kaflach-klockach w hero strony głównej
+        renderHeroCounts(sets, figs) {
+            const t = window.I18N ? window.I18N.t.bind(window.I18N) : function (k, v) { return String(v && v.n); };
+            const a = document.getElementById('heroSetsCount');
+            const b = document.getElementById('heroFigsCount');
+            if (a) a.textContent = t('hero.count', { n: sets.toLocaleString() });
+            if (b) b.textContent = t('hero.count', { n: figs.toLocaleString() });
         },
 
         renderInto(el, items) {
