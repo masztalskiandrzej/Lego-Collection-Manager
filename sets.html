@@ -297,9 +297,9 @@
                 <!-- Type filter removed - this is sets only page -->
 
                 <div class="filter-group">
-                    <label for="filterTheme" data-i18n="filters.theme">Motyw</label>
+                    <label for="filterTheme" data-i18n="filters.theme">Seria</label>
                     <select id="filterTheme">
-                        <option value="all" data-i18n="filters.allThemes">Wszystkie motywy</option>
+                        <option value="all" data-i18n="filters.allThemes">Wszystkie serie</option>
                     </select>
                 </div>
 
@@ -324,7 +324,7 @@
                 </div>
 
                 <div class="filter-group">
-                    <label data-i18n="filters.yearRange">Zakres lat</label>
+                    <label data-i18n="filters.yearRange">Rok wydania</label>
                     <div class="year-range">
                         <input type="number" id="yearMin" placeholder="Od" data-i18n-placeholder="filters.min" min="1949" max="2030">
                         <span>-</span>
@@ -348,7 +348,7 @@
                             <select id="sortBy">
                                 <option value="name" data-i18n="sort.name">Nazwa</option>
                                 <option value="number" data-i18n="sort.setNumber">Numer zestawu</option>
-                                <option value="theme" data-i18n="sort.theme">Motyw</option>
+                                <option value="theme" data-i18n="sort.theme">Seria</option>
                                 <option value="year" data-i18n="sort.year">Rok</option>
                                 <option value="pieces" data-i18n="sort.pieces">Liczba elementów</option>
                                 <option value="price" data-i18n="sort.price">Cena</option>
@@ -441,7 +441,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="itemTheme" data-i18n="form.theme">Motyw *</label>
+                    <label for="itemTheme" data-i18n="form.theme">Seria *</label>
                     <input type="text" id="itemTheme" required list="themesList" placeholder="np. Star Wars" data-i18n-placeholder="form.themePh">
                     <datalist id="themesList"></datalist>
                 </div>
@@ -580,7 +580,7 @@
                             <span class="stat-value" id="summaryTotalValue">&ndash;</span>
                         </div>
                         <div class="summary-stat">
-                            <span class="stat-label" data-i18n="export.themes">Motywy:</span>
+                            <span class="stat-label" data-i18n="export.themes">Serie:</span>
                             <span class="stat-value" id="summaryThemes">0</span>
                         </div>
                         <div class="summary-stat">
