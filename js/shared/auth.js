@@ -1,258 +1,224 @@
 /**
- * Authentication Module - Firebase Authentication (Compat Version)
+ * Authentication Module - Supabase Auth
  *
- * Works with file:// protocol (no ES6 modules required)
+ * Works without ES modules (supabase-js UMD build, loaded in HTML).
  *
  * Obsługuje:
- * - Rejestrację z 4-cyfrowym kodem weryfikacyjnym
- * - Logowanie (wymaga zweryfikowanego emaila)
- * - Weryfikację kodu
+ * - Rejestrację z potwierdzeniem e-maila (link w mailu)
+ * - Logowanie (wymaga potwierdzonego e-maila)
+ * - Ponowne wysłanie linku potwierdzającego
+ * - Reset hasła (link w mailu -> ustawienie nowego hasła)
  * - Wylogowanie
  * - Śledzenie stanu autentykacji
+ *
+ * Kształt użytkownika zostaje jak w wersji Firebase: { uid, email, emailVerified },
+ * więc reszta aplikacji nie musi się zmieniać.
  */
 
 const Auth = {
     currentUser: null,
-    verificationCode: null,
-    pendingUser: null,
+    pendingCredentials: null,
     authStateCallback: null,
+    passwordRecoveryCallback: null,
+    isPasswordRecovery: false,
     initialAuthStateDetermined: false,
     initialAuthStatePromise: null,
-    _auth: null,
-    _db: null,
-    _functions: null,
-    emailServiceEnabled: true, // Set to false to fallback to console logging
+    _sb: null,
 
     /**
      * Inicjalizacja modułu autentykacji
      */
     init() {
-        // Initialize Firebase first
-        if (!window.initFirebase()) {
+        if (this._sb) return;
+        if (!window.initSupabase || !window.initSupabase()) {
             return;
         }
 
-        this._auth = window.getFirebaseAuth();
-        this._db = window.getFirebaseDb();
-        this._functions = window.getFirebaseFunctions ? window.getFirebaseFunctions() : null;
+        this._sb = window.getSupabase();
 
-        // Check if Cloud Functions are available
-        if (this._functions) {
-        } else {
-            this.emailServiceEnabled = false;
+        // Link resetu hasła ląduje z #...type=recovery w adresie
+        if (/type=recovery/.test(window.location.hash)) {
+            this.isPasswordRecovery = true;
         }
 
-        // Twórz promise dla początkowego stanu autentykacji
         this.initialAuthStatePromise = new Promise((resolve) => {
-            // Nasłuchuj zmian stanu autentykacji
-            this._auth.onAuthStateChanged((user) => {
+            this._sb.auth.onAuthStateChange((event, session) => {
+                const user = this._wrapUser(session && session.user);
+                const prevUid = this.currentUser ? this.currentUser.uid : null;
+                const nextUid = user ? user.uid : null;
                 this.currentUser = user;
-                this.initialAuthStateDetermined = true;
 
-                if (this.authStateCallback) {
-                    this.authStateCallback(user);
+                if (event === 'PASSWORD_RECOVERY') {
+                    this.isPasswordRecovery = true;
+                    if (this.passwordRecoveryCallback) {
+                        setTimeout(() => this.passwordRecoveryCallback(), 0);
+                    }
                 }
 
-                if (user) {
-                } else {
+                const isInitial = !this.initialAuthStateDetermined;
+                if (isInitial) {
+                    this.initialAuthStateDetermined = true;
+                    resolve(user);
                 }
 
-                // Resolve promise po ustaleniu stanu
-                resolve(user);
+                // Jak w Firebase: callback tylko przy zmianie zalogowanego użytkownika
+                // (nie przy odświeżeniu tokena). setTimeout - Supabase zaleca nie wołać
+                // swojego API synchronicznie wewnątrz tego callbacka.
+                if ((isInitial || prevUid !== nextUid) && this.authStateCallback) {
+                    setTimeout(() => this.authStateCallback(user), 0);
+                }
             });
         });
-
     },
 
-    /**
-     * Wygeneruj 4-cyfrowy kod weryfikacyjny
-     * @returns {string} - 4-cyfrowy kod
-     */
-    generateVerificationCode() {
-        return Math.floor(1000 + Math.random() * 9000).toString();
-    },
-
-    /**
-     * Wyślij natywny link weryfikacyjny Firebase (opcja A)
-     * Google wysyła maila z linkiem; po kliknięciu user.emailVerified = true.
-     * @param {object} user - Zalogowany użytkownik Firebase
-     */
-    async sendVerificationLink(user) {
-        const actionCodeSettings = {
-            url: window.location.origin + '/login.html',
-            handleCodeInApp: false
+    _wrapUser(user) {
+        if (!user) return null;
+        return {
+            uid: user.id,
+            email: user.email,
+            emailVerified: !!user.email_confirmed_at
         };
-        await user.sendEmailVerification(actionCodeSettings);
+    },
+
+    _redirectUrl() {
+        // Po kliknięciu linku z maila wracamy na stronę logowania
+        const base = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+        return base + 'login.html';
     },
 
     /**
      * Zarejestruj nowego użytkownika
-     * @param {string} email - Email użytkownika
-     * @param {string} password - Hasło (min. 6 znaków)
-     * @returns {Promise<{success: boolean, code: string, user: object}>}
+     * @param {string} email
+     * @param {string} password - min. 6 znaków
      */
     async register(email, password) {
-        try {
-            // Utwórz konto Firebase Auth
-            const userCredential = await this._auth.createUserWithEmailAndPassword(email, password);
-            const user = userCredential.user;
+        const { data, error } = await this._sb.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: this._redirectUrl() }
+        });
+        if (error) throw this.handleAuthError(error);
 
-            // Zapisz użytkownika jako oczekującego na weryfikację
-            this.pendingUser = user;
-
-            // Zapisz profil w Firestore (flaga emailVerified podniesie się
-            // po kliknięciu natywnego linku Firebase)
-            await this._db.collection('users').doc(user.uid)
-                .collection('profile').doc('userData').set({
-                    email: user.email,
-                    emailVerified: false,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    lastLogin: null
-                });
-
-            // Wyślij natywny link weryfikacyjny
-            await this.sendVerificationLink(user);
-
-            return {
-                success: true,
-                user: {
-                    email: user.email,
-                    uid: user.uid
-                },
-                requiresVerification: true
-            };
-        } catch (error) {
-            throw this.handleAuthError(error);
+        // Przy włączonym potwierdzaniu Supabase nie zdradza, czy e-mail już istnieje:
+        // zwraca użytkownika bez tożsamości.
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            throw new Error('Ten email jest już zarejestrowany.');
         }
+
+        this.pendingCredentials = { email, password };
+
+        return {
+            success: true,
+            user: data.user ? { email: data.user.email, uid: data.user.id } : { email },
+            requiresVerification: !data.session
+        };
     },
 
     /**
-     * Sprawdź, czy użytkownik kliknął link w mailu (odświeża token).
-     * @returns {Promise<boolean>} - True jeśli email zweryfikowany
+     * Sprawdź, czy użytkownik kliknął link w mailu.
+     * @returns {Promise<boolean>}
      */
     async checkVerification() {
-        const user = this.pendingUser || this.currentUser;
-        if (!user) {
-            throw new Error('Brak użytkownika do weryfikacji.');
-        }
-
-        await user.reload();
-
-        if (user.emailVerified) {
-            // Podnieś flagę w Firestore (bramka dostępu do aplikacji)
-            await this._db.collection('users').doc(user.uid)
-                .collection('profile').doc('userData').set({
-                    emailVerified: true,
-                    verificationCode: null,
-                    verifiedAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
-
-            this.pendingUser = null;
+        const { data } = await this._sb.auth.getSession();
+        if (data.session && data.session.user && data.session.user.email_confirmed_at) {
+            this.pendingCredentials = null;
             return true;
         }
-        return false;
+
+        if (!this.pendingCredentials) {
+            throw new Error('Brak użytkownika do weryfikacji. Zaloguj się ponownie.');
+        }
+
+        const { email, password } = this.pendingCredentials;
+        const { error } = await this._sb.auth.signInWithPassword({ email, password });
+        if (!error) {
+            this.pendingCredentials = null;
+            return true;
+        }
+        if (error.code === 'email_not_confirmed') return false;
+        throw this.handleAuthError(error);
     },
 
     /**
-     * Wyślij link weryfikacyjny ponownie (Firebase sam limituje częstotliwość)
+     * Wyślij link potwierdzający ponownie
      */
-    async resendVerification() {
-        const user = this.pendingUser || this.currentUser;
-        if (!user) {
+    async resendVerification(emailOverride) {
+        const email = emailOverride || (this.pendingCredentials && this.pendingCredentials.email);
+        if (!email) {
             throw new Error('Brak użytkownika do weryfikacji.');
         }
-        await this.sendVerificationLink(user);
+        const { error } = await this._sb.auth.resend({
+            type: 'signup',
+            email,
+            options: { emailRedirectTo: this._redirectUrl() }
+        });
+        if (error) throw this.handleAuthError(error);
     },
 
     /**
      * Zaloguj użytkownika
-     * @param {string} email - Email
-     * @param {string} password - Hasło
-     * @returns {Promise<{success: boolean, user: object}>}
      */
     async login(email, password) {
-        try {
-            // Zaloguj przez Firebase Auth
-            const userCredential = await this._auth.signInWithEmailAndPassword(email, password);
-            const user = userCredential.user;
+        const { data, error } = await this._sb.auth.signInWithPassword({ email, password });
 
-            // Odśwież token, żeby emailVerified był aktualny (po kliknięciu linku)
-            await user.reload();
-
-            const userDocRef = this._db.collection('users').doc(user.uid)
-                .collection('profile').doc('userData');
-            const userDoc = await userDocRef.get();
-
-            if (!userDoc.exists) {
-                // Nowy użytkownik bez profilu - utwórz profil
-                await userDocRef.set({
-                    email: user.email,
-                    emailVerified: user.emailVerified === true,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    lastLogin: firebase.firestore.FieldValue.serverTimestamp()
-                });
-            } else {
-                const userData = userDoc.data();
-
-                if (!userData.emailVerified) {
-                    if (user.emailVerified) {
-                        // Kliknięto link (natywnie OK) -> podnieś flagę i wpuszczaj
-                        await userDocRef.set({
-                            emailVerified: true,
-                            verifiedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                            lastLogin: firebase.firestore.FieldValue.serverTimestamp()
-                        }, { merge: true });
-                    } else {
-                        // Nieweryfikowany: wyślij link, wyloguj, poproś o powrót
-                        await this.sendVerificationLink(user);
-                        await this._auth.signOut();
-                        return {
-                            success: false,
-                            requiresVerification: true,
-                            email: user.email,
-                            message: window.t ? window.t('auth.linkSentRelogin', { email: user.email })
-                                               : 'Zweryfikuj email linkiem i zaloguj się ponownie.'
-                        };
-                    }
-                } else {
-                    // Zweryfikowany (także legacy konta sprzed migracji) -> wpuszczaj
-                    await userDocRef.set({
-                        lastLogin: firebase.firestore.FieldValue.serverTimestamp()
-                    }, { merge: true });
-                }
+        if (error) {
+            if (error.code === 'email_not_confirmed') {
+                this.pendingCredentials = { email, password };
+                try { await this.resendVerification(email); } catch (e) { /* limit wysyłek */ }
+                return {
+                    success: false,
+                    requiresVerification: true,
+                    email,
+                    message: window.t ? window.t('auth.linkSentRelogin', { email })
+                                      : 'Zweryfikuj email linkiem i zaloguj się ponownie.'
+                };
             }
-
-            this.currentUser = user;
-
-            return {
-                success: true,
-                user: {
-                    email: user.email,
-                    uid: user.uid
-                }
-            };
-        } catch (error) {
             throw this.handleAuthError(error);
         }
+
+        const user = this._wrapUser(data.user);
+        this.currentUser = user;
+
+        // Ostatnie logowanie (nie blokuje logowania przy błędzie)
+        this._sb.from('profiles')
+            .update({ last_login: new Date().toISOString() })
+            .eq('id', user.uid)
+            .then(() => {}, () => {});
+
+        return {
+            success: true,
+            user: { email: user.email, uid: user.uid }
+        };
+    },
+
+    /**
+     * Wyślij link do ustawienia nowego hasła
+     */
+    async sendPasswordReset(email) {
+        const { error } = await this._sb.auth.resetPasswordForEmail(email, {
+            redirectTo: this._redirectUrl()
+        });
+        if (error) throw this.handleAuthError(error);
+    },
+
+    /**
+     * Ustaw nowe hasło (po wejściu z linku resetu hasła)
+     */
+    async updatePassword(newPassword) {
+        const { error } = await this._sb.auth.updateUser({ password: newPassword });
+        if (error) throw this.handleAuthError(error);
+        this.isPasswordRecovery = false;
     },
 
     /**
      * Wyloguj użytkownika
-     * @returns {Promise<void>}
      */
     async logout() {
-        try {
-            await this._auth.signOut();
-            this.currentUser = null;
-        } catch (error) {
-            throw error;
-        }
+        const { error } = await this._sb.auth.signOut();
+        if (error) throw error;
+        this.currentUser = null;
     },
 
-    /**
-     * Sprawdź czy użytkownik jest zalogowany
-     * @returns {boolean}
-     */
     isAuthenticated() {
         return this.currentUser !== null;
     },
@@ -265,21 +231,16 @@ const Auth = {
         if (this.initialAuthStateDetermined) {
             return Promise.resolve(this.currentUser !== null);
         }
+        if (!this.initialAuthStatePromise) {
+            return Promise.resolve(false);
+        }
         return this.initialAuthStatePromise.then((user) => user !== null);
     },
 
-    /**
-     * Pobierz ID aktualnego użytkownika
-     * @returns {string|null}
-     */
     getUserId() {
         return this.currentUser ? this.currentUser.uid : null;
     },
 
-    /**
-     * Pobierz email aktualnego użytkownika
-     * @returns {string|null}
-     */
     getUserEmail() {
         return this.currentUser ? this.currentUser.email : null;
     },
@@ -290,29 +251,35 @@ const Auth = {
      */
     set onAuthStateChanged(callback) {
         this.authStateCallback = callback;
+        // Jeśli stan jest już znany, powiadom od razu (jak Firebase)
+        if (this.initialAuthStateDetermined && callback) {
+            const user = this.currentUser;
+            setTimeout(() => callback(user), 0);
+        }
     },
 
     /**
-     * Obsługa błędów Firebase Authentication
-     * @param {Error} error - Błąd z Firebase
-     * @returns {Error} - Błąd z przyjaznym komunikatem
+     * Zamiana błędów Supabase Auth na przyjazne komunikaty
      */
     handleAuthError(error) {
         const errorMessages = {
-            'auth/email-already-in-use': 'Ten email jest już zarejestrowany.',
-            'auth/invalid-email': 'Nieprawidłowy adres email.',
-            'auth/operation-not-allowed': 'Konta email/hasło nie są włączone.',
-            'auth/weak-password': 'Hasło musi mieć minimum 6 znaków.',
-            'auth/user-disabled': 'To konto zostało wyłączone.',
-            'auth/user-not-found': 'Nie znaleziono konta z tym emailem.',
-            'auth/wrong-password': 'Nieprawidłowe hasło.',
-            'auth/network-request-failed': 'Błąd sieci. Sprawdź połączenie internetowe.',
-            'auth/too-many-requests': 'Zbyt wiele prób. Spróbuj ponownie później.',
-            'auth/invalid-credential': 'Nieprawidłowe dane logowania.',
-            'auth/missing-password': 'Wprowadź hasło.'
+            user_already_exists: 'Ten email jest już zarejestrowany.',
+            email_exists: 'Ten email jest już zarejestrowany.',
+            email_address_invalid: 'Nieprawidłowy adres email.',
+            validation_failed: 'Nieprawidłowy adres email lub hasło.',
+            weak_password: 'Hasło jest za słabe (minimum 6 znaków).',
+            user_banned: 'To konto zostało wyłączone.',
+            invalid_credentials: 'Nieprawidłowy email lub hasło.',
+            over_email_send_rate_limit: 'Wysłano za dużo maili. Spróbuj ponownie za kilka minut.',
+            over_request_rate_limit: 'Zbyt wiele prób. Spróbuj ponownie później.',
+            same_password: 'Nowe hasło musi różnić się od poprzedniego.',
+            signup_disabled: 'Rejestracja jest wyłączona.'
         };
 
-        const message = errorMessages[error.code] || error.message;
+        if (error && error.name === 'AuthRetryableFetchError') {
+            return new Error('Błąd sieci. Sprawdź połączenie internetowe.');
+        }
+        const message = (error && errorMessages[error.code]) || (error && error.message) || 'Błąd logowania.';
         return new Error(message);
     }
 };

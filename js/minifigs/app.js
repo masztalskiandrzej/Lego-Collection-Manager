@@ -832,13 +832,19 @@ const App = {
      */
     async refresh() {
         UI.showSkeleton();
-        const themes = await Storage.getThemes();
-        UI.renderThemeFilter(themes);
 
-        const stats = await Storage.getStats();
-        UI.renderStats(stats);
+        try {
+            const themes = await Storage.getThemes();
+            UI.renderThemeFilter(themes);
 
-        await this.renderFilteredCollection();
+            const stats = await Storage.getStats();
+            UI.renderStats(stats);
+
+            await this.renderFilteredCollection();
+        } catch (error) {
+            // Błąd sieci/bazy: komunikat zamiast pustej kolekcji
+            UI.showNotification(t('msg.loadError') + (error && error.message ? error.message : ''), 'error');
+        }
     },
 
     // ===== VIEW PERSISTENCE =====
@@ -1214,7 +1220,7 @@ const App = {
         if (btn) { btn.disabled = true; btn.innerHTML = t('msg.loadingEllipsis'); }
 
         try {
-            const functionsInstance = window.getFirebaseFunctions();
+            const functionsInstance = window.getBackendFunctions();
             if (!functionsInstance) {
                 throw new Error(t('msg.autoFillUnavailable'));
             }

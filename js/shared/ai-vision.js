@@ -255,7 +255,7 @@ const AIVision = {
      */
     async queryRebrickable(itemNumber, itemType) {
         try {
-            const functionsInstance = window.getFirebaseFunctions();
+            const functionsInstance = window.getBackendFunctions();
             if (!functionsInstance) {
                 return null;
             }
