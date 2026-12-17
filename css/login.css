@@ -804,3 +804,18 @@ html[data-theme="dark"] { background: #06162a; }
         justify-content: center;
     }
 }
+
+/* ===== Szeroki ekran (komputer): formularz po lewej z marginesem, kostka na środku i po prawej ===== */
+@media (min-width: 900px) and (min-aspect-ratio: 23/20) {
+    .login-container {
+        align-items: flex-start;
+        padding-left: clamp(40px, 7vw, 140px);
+        padding-right: 20px;
+    }
+
+    .login-header,
+    .login-footer {
+        width: 100%;
+        max-width: 420px;
+    }
+}
