@@ -7,9 +7,9 @@
  *
  * Przy zmianie listy plików w PRECACHE podbij VERSION.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'bcm-' + VERSION;
-const PRECACHE = ['/offline.html', '/images/app-icon-192.png'];
+const PRECACHE = ['/offline.html', '/images/app-icon-192.png?v=2'];
 
 self.addEventListener('install', (event) => {
     // Cloudflare przekierowuje /offline.html -> /offline; odpowiedzi po przekierowaniu nie wolno
