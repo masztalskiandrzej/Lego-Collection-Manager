@@ -197,6 +197,7 @@ const UI = {
         // Reset form
         form.reset();
         form.dataset.currency = Currency.code();
+        form.dataset.marketValue = '';
         document.getElementById('itemId').value = '';
         document.getElementById('itemType').value = 'minifigure';
 
@@ -216,7 +217,8 @@ const UI = {
             const pp = Currency.amount(item, 'pricePaid');
             const mv = Currency.amount(item, 'marketValue');
             document.getElementById('itemPrice').value = pp ? pp.toFixed(2) : '';
-            document.getElementById('itemMarketValue').value = mv ? mv.toFixed(2) : '';
+            // Pola wartości rynkowej nie ma w formularzu; zachowaj zapisaną kwotę
+            form.dataset.marketValue = mv ? mv.toFixed(2) : '';
             document.getElementById('itemCondition').value = item.condition || 'new';
             document.getElementById('itemLocation').value = item.location || '';
             document.getElementById('itemNotes').value = item.notes || '';
@@ -380,7 +382,7 @@ const UI = {
             year: parseInt(document.getElementById('itemYear').value) || null,
             status: document.getElementById('itemStatus').value,
             pricePaid: parseFloat(document.getElementById('itemPrice').value) || 0,
-            marketValue: parseFloat(document.getElementById('itemMarketValue').value) || null,
+            marketValue: parseFloat(this.elements.itemForm.dataset.marketValue) || null,
             // Waluta, w której wpisano kwoty (ustalona przy otwarciu formularza)
             currency: this.elements.itemForm.dataset.currency || Currency.code(),
             condition: document.getElementById('itemCondition').value,
