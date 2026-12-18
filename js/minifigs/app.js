@@ -1292,14 +1292,26 @@ const App = {
         if (btn) { btn.disabled = true; btn.innerHTML = t('msg.loadingEllipsis'); }
 
         try {
-            const functionsInstance = window.getBackendFunctions();
-            if (!functionsInstance) {
-                throw new Error(t('msg.autoFillUnavailable'));
+            // Numer BrickLink (np. sw0196): najpierw katalog BrickLink przez nasz serwer
+            // (/api/bricklink), a gdy nie odpowie — Rebrickable przez Supabase.
+            let data = null;
+            const isBlNum = /^[a-z]{1,8}\d{2,5}[a-z]?$/i.test(num) && !/^fig/i.test(num);
+            if (isBlNum) {
+                try {
+                    const res = await fetch('/api/bricklink/minifig?no=' + encodeURIComponent(num.toLowerCase()));
+                    if (res.ok) data = await res.json();
+                } catch (e) { /* zapas niżej */ }
             }
 
-            const lookup = functionsInstance.httpsCallable('lookupLegoItem');
-            const result = await lookup({ itemNumber: num, itemType: 'minifigure' });
-            const data = result && result.data;
+            if (!data || !data.name) {
+                const functionsInstance = window.getBackendFunctions();
+                if (!functionsInstance) {
+                    throw new Error(t('msg.autoFillUnavailable'));
+                }
+                const lookup = functionsInstance.httpsCallable('lookupLegoItem');
+                const result = await lookup({ itemNumber: num, itemType: 'minifigure' });
+                data = result && result.data;
+            }
 
             if (!data || !data.name) {
                 Dialogs.alert(t('msg.notFoundMinifigShort', { n: num }), { type: 'warning' });
