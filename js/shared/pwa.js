@@ -158,7 +158,7 @@
             '<div class="pwa-sheet" role="dialog" aria-modal="true" aria-labelledby="pwaSheetTitle">' +
                 '<button type="button" class="pwa-close" aria-label="' + esc(t('pwa.close', 'Zamknij')) + '">&times;</button>' +
                 '<div class="pwa-head">' +
-                    '<img src="images/app-icon-192.png" alt="" class="pwa-app-icon">' +
+                    '<img src="images/app-icon-192.png?v=2" alt="" class="pwa-app-icon">' +
                     '<div><h2 id="pwaSheetTitle">' + esc(t('pwa.title', 'Pobierz na telefon')) + '</h2>' +
                     '<p class="pwa-sub">Bricks Collection Manager</p></div>' +
                 '</div>' +
