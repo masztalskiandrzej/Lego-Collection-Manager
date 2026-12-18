@@ -116,7 +116,6 @@ Lego-Collection-Manager/
 │   │   ├── supabase-config.js
 │   │   ├── auth.js
 │   │   ├── supabase-storage.js
-│   │   ├── ai-vision.js
 │   │   └── buy-links.js
 │   └── login.js            # Logika logowania
 ├── images/                 # Ikony i zasoby graficzne
@@ -207,7 +206,6 @@ start-server.bat
 | `supabase-config.js` | Konfiguracja klienta Supabase |
 | `auth.js` | Autentykacja (login, register, verify) |
 | `supabase-storage.js` | Operacje CRUD na tabeli `items` i zdjęcia w Storage |
-| `ai-vision.js` | Integracja z OpenAI Vision API |
 | `buy-links.js` | Generowanie linków do sklepów |
 
 #### `/js/sets/` i `/js/minifigs/` - Moduły per kategoria
