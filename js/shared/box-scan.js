@@ -3,6 +3,10 @@
  * zestawu ze zdjęcia (pudełko albo zbudowany model).
  *
  *   BoxScan.chooser({ onResult({ setNumber, candidates, source, manual }) })
+ *   BoxScan.chooser({ kind: 'fig', onResult({ figureNumber, candidates, source, manual }) })
+ *
+ * kind 'fig' (strona figurek): zdjęcie idzie do /api/recognize-fig, wynik to numer
+ * BrickLink figurki (np. sw0196).
  *
  * Zdjęcie idzie do Workera /api/recognize-set (Brickognize), tylko z tokenem
  * zalogowanego użytkownika. Wynik: lista podpowiedzi, stuknięcie wybiera zestaw.
@@ -30,6 +34,41 @@
             return null;
         }
     }
+
+    // Teksty i adres zależne od rodzaju: zestaw albo figurka
+    const KINDS = {
+        set: {
+            url: '/api/recognize-set',
+            numKey: 'setNumber',
+            title: () => tr('scan.title', 'Zeskanuj zestaw'),
+            recognizing: () => tr('scan.recognizing', 'Rozpoznaję zestaw na zdjęciu…'),
+            loginNeeded: () => tr('scan.loginNeeded', 'Zaloguj się ponownie, żeby rozpoznawać zestawy ze zdjęcia.'),
+            notFound: () => tr('scan.boxNotFound', 'Nie rozpoznałem zestawu. Zrób zdjęcie przodu pudełka z bliska albo wpisz numer.'),
+            pick: () => tr('scan.pickSet', 'Który to zestaw?'),
+            pickHint: () => tr('scan.pickHint', 'Nie ma go na liście? Wpisz numer ręcznie.'),
+            sheetTitle: () => tr('form.addSetTitle', 'Dodaj zestaw'),
+            manualSub: () => tr('add.manualSub', 'Numer zestawu albo nazwa'),
+            photo: () => tr('add.box', 'Zeskanuj zestaw lub pudełko'),
+            photoSub: () => tr('add.boxSub', 'Zdjęcie zestawu lub przodu pudełka, rozpoznamy go'),
+            icon: '📦'
+        },
+        fig: {
+            url: '/api/recognize-fig',
+            numKey: 'figureNumber',
+            title: () => tr('scanFig.title', 'Rozpoznaj figurkę'),
+            recognizing: () => tr('scanFig.recognizing', 'Rozpoznaję figurkę na zdjęciu…'),
+            loginNeeded: () => tr('scanFig.loginNeeded', 'Zaloguj się ponownie, żeby rozpoznawać figurki ze zdjęcia.'),
+            notFound: () => tr('scanFig.notFound', 'Nie rozpoznałem figurki. Zrób zdjęcie z bliska, na gładkim tle, albo wpisz numer.'),
+            pick: () => tr('scanFig.pick', 'Która to figurka?'),
+            pickHint: () => tr('scanFig.pickHint', 'Nie ma jej na liście? Wpisz numer ręcznie.'),
+            sheetTitle: () => tr('form.addMinifigTitle', 'Dodaj minifigurkę'),
+            manualSub: () => tr('scanFig.manualSub', 'Numer figurki, np. sw0196'),
+            photo: () => tr('scanFig.add', 'Zrób zdjęcie figurki'),
+            photoSub: () => tr('scanFig.addSub', 'Jedna figurka na gładkim tle, rozpoznamy ją'),
+            icon: '📷'
+        }
+    };
+    const kindOf = (opts) => KINDS[(opts && opts.kind) === 'fig' ? 'fig' : 'set'];
 
     // ---------- Okienko rozpoznawania ----------
     let overlay = null;
@@ -70,10 +109,11 @@
                 '<button type="button" class="btn btn-secondary" data-scan-manual></button>' +
             '</div>';
 
-        overlay.querySelector('.scan-title').textContent = tr('scan.title', 'Zeskanuj zestaw');
+        const K = kindOf(opts);
+        overlay.querySelector('.scan-title').textContent = K.title();
         overlay.querySelector('[data-scan-close]').setAttribute('aria-label', tr('common.close', 'Zamknij'));
         overlay.querySelector('[data-scan-manual]').textContent = tr('scan.manual', '⌨️ Wpisz numer ręcznie');
-        overlay.querySelector('[data-scan-box-label]').textContent = tr('scan.boxPhoto', '📦 Zrób inne zdjęcie');
+        overlay.querySelector('[data-scan-box-label]').textContent = K.icon + ' ' + tr('scan.boxPhoto', '📦 Zrób inne zdjęcie').replace(/^\S+\s+/, '');
         overlay.querySelector('[data-scan-box]').addEventListener('change', async (e) => {
             const file = e.target.files && e.target.files[0];
             e.target.value = '';
@@ -86,7 +126,7 @@
         overlay.querySelector('[data-scan-close]').addEventListener('click', close);
         overlay.querySelector('[data-scan-manual]').addEventListener('click', () => {
             close();
-            opts.onResult({ setNumber: null, manual: true });
+            opts.onResult({ [K.numKey]: null, manual: true });
         });
         document.addEventListener('keydown', onKey);
 
@@ -118,7 +158,8 @@
     }
 
     async function recognizeBox(file, opts) {
-        setStatus(tr('scan.recognizing', 'Rozpoznaję zestaw na zdjęciu…'));
+        const K = kindOf(opts);
+        setStatus(K.recognizing());
         let res;
         let data = null;
         try {
@@ -127,7 +168,7 @@
             const headers = { 'Content-Type': img.type || 'image/jpeg' };
             // Worker przyjmuje zdjęcia tylko od zalogowanych (sprawdza token w Supabase)
             if (token) headers.Authorization = 'Bearer ' + token;
-            res = await fetch('/api/recognize-set', { method: 'POST', headers, body: img });
+            res = await fetch(K.url, { method: 'POST', headers, body: img });
             try { data = await res.json(); } catch (e) { /* brak treści */ }
         } catch (e) {
             res = null;
@@ -138,9 +179,9 @@
             return;
         }
         if (res && res.status === 401) {
-            setStatus(tr('scan.loginNeeded', 'Zaloguj się ponownie, żeby rozpoznawać zestawy ze zdjęcia.'), 'warn');
+            setStatus(K.loginNeeded(), 'warn');
         } else if (res && res.status === 404) {
-            setStatus(tr('scan.boxNotFound', 'Nie rozpoznałem zestawu. Zrób zdjęcie przodu pudełka z bliska albo wpisz numer.'), 'warn');
+            setStatus(K.notFound(), 'warn');
         } else {
             setStatus(tr('scan.boxUnavailable', 'Rozpoznawanie ze zdjęcia chwilowo nie działa. Wpisz numer ręcznie.'), 'warn');
         }
@@ -148,12 +189,13 @@
 
     /** Lista podpowiedzi z Brickognize: stuknięcie wybiera zestaw. */
     function showCandidates(list, opts) {
+        const K = kindOf(opts);
         const view = overlay.querySelector('.scan-view');
         view.innerHTML = '';
         view.classList.add('scan-picks');
         const head = document.createElement('p');
         head.className = 'scan-picks-head';
-        head.textContent = tr('scan.pickSet', 'Który to zestaw?');
+        head.textContent = K.pick();
         view.appendChild(head);
         list.forEach((c) => {
             const btn = document.createElement('button');
@@ -169,7 +211,7 @@
             const txt = document.createElement('span');
             txt.className = 'scan-pick-text';
             const num = document.createElement('strong');
-            num.textContent = c.setNumber;
+            num.textContent = c[K.numKey];
             const name = document.createElement('span');
             name.textContent = c.name || '';
             txt.appendChild(num);
@@ -183,11 +225,11 @@
             }
             btn.addEventListener('click', () => {
                 close();
-                opts.onResult({ setNumber: c.setNumber, candidates: list.map((x) => x.setNumber), source: 'photo' });
+                opts.onResult({ [K.numKey]: c[K.numKey], candidates: list.map((x) => x[K.numKey]), source: 'photo' });
             });
             view.appendChild(btn);
         });
-        setStatus(tr('scan.pickHint', 'Nie ma go na liście? Wpisz numer ręcznie.'));
+        setStatus(K.pickHint());
     }
 
     function onKey(e) {
@@ -214,6 +256,7 @@
     }
 
     function chooser(opts) {
+        const K = kindOf(opts);
         closeChooser();
         sheet = document.createElement('div');
         sheet.className = 'add-choice-overlay';
@@ -225,7 +268,7 @@
                     '<button type="button" class="add-choice-close" data-choice-close>&times;</button></div>' +
                 '<button type="button" class="add-choice-opt" data-choice="manual"><span class="add-choice-ico">⌨️</span>' +
                     '<span class="add-choice-txt"><strong></strong><small></small></span></button>' +
-                '<label class="add-choice-opt" data-choice="box"><span class="add-choice-ico">📦</span>' +
+                '<label class="add-choice-opt" data-choice="box"><span class="add-choice-ico">' + K.icon + '</span>' +
                     '<span class="add-choice-txt"><strong></strong><small></small></span>' +
                     '<input type="file" accept="image/*" capture="environment" hidden data-choice-file></label>' +
             '</div>';
@@ -234,16 +277,16 @@
             el.querySelector('strong').textContent = title;
             el.querySelector('small').textContent = sub;
         };
-        sheet.querySelector('h2').textContent = tr('form.addSetTitle', 'Dodaj zestaw');
+        sheet.querySelector('h2').textContent = K.sheetTitle();
         sheet.querySelector('[data-choice-close]').setAttribute('aria-label', tr('common.close', 'Zamknij'));
-        fill('manual', tr('add.manual', 'Wpisz ręcznie'), tr('add.manualSub', 'Numer zestawu albo nazwa'));
-        fill('box', tr('add.box', 'Zeskanuj zestaw lub pudełko'), tr('add.boxSub', 'Zdjęcie zestawu lub przodu pudełka, rozpoznamy go'));
+        fill('manual', tr('add.manual', 'Wpisz ręcznie'), K.manualSub());
+        fill('box', K.photo(), K.photoSub());
 
         sheet.addEventListener('click', (e) => { if (e.target === sheet) closeChooser(); });
         sheet.querySelector('[data-choice-close]').addEventListener('click', closeChooser);
         sheet.querySelector('[data-choice="manual"]').addEventListener('click', () => {
             closeChooser();
-            opts.onResult({ setNumber: null, manual: true });
+            opts.onResult({ [K.numKey]: null, manual: true });
         });
         sheet.querySelector('[data-choice-file]').addEventListener('change', (e) => {
             const file = e.target.files && e.target.files[0];
@@ -254,7 +297,7 @@
         document.body.appendChild(sheet);
     }
 
-    /** Czy „+ Dodaj zestaw” ma pokazywać wybór ze zdjęciem: w aplikacji na telefon albo z ?skaner w adresie (do testów). */
+    /** Czy „+ Dodaj zestaw” / „+ Dodaj figurkę” ma pokazywać wybór ze zdjęciem: w aplikacji na telefon albo z ?skaner w adresie (do testów). */
     function enabled() {
         const forced = /[?&]skaner\b/.test(location.search);
         if (forced) {
