@@ -1373,8 +1373,9 @@ const App = {
             return;
         }
 
-        if (password.length < 6) {
-            UI.showNotification('Password must be at least 6 characters', 'error');
+        const weak = window.Auth.passwordMessage(password);
+        if (weak) {
+            UI.showNotification(weak, 'error');
             return;
         }
 

@@ -112,8 +112,8 @@
                         <span class="label-icon">🔒</span>
                         <span data-i18n="login.password">Hasło</span>
                     </label>
-                    <input type="password" id="registerPassword" required minlength="6" placeholder="Minimum 6 znaków" data-i18n-placeholder="login.passwordPh" autocomplete="new-password">
-                    <small class="form-hint" data-i18n="login.passwordHint">Minimum 6 znaków</small>
+                    <input type="password" id="registerPassword" required minlength="8" placeholder="Min. 8 znaków, Aa, cyfra, znak specjalny" data-i18n-placeholder="login.passwordPh" autocomplete="new-password">
+                    <small class="form-hint" data-i18n="login.passwordHint">Minimum 8 znaków: mała i wielka litera, cyfra i znak specjalny (np. ! ? # @)</small>
                 </div>
 
                 <div class="form-group">
@@ -121,7 +121,7 @@
                         <span class="label-icon">🔒</span>
                         <span data-i18n="login.confirmPassword">Potwierdź hasło</span>
                     </label>
-                    <input type="password" id="registerPasswordConfirm" required minlength="6" placeholder="Takie samo hasło" data-i18n-placeholder="login.confirmPh" autocomplete="new-password">
+                    <input type="password" id="registerPasswordConfirm" required minlength="8" placeholder="Takie samo hasło" data-i18n-placeholder="login.confirmPh" autocomplete="new-password">
                 </div>
 
                 <button type="submit" class="btn btn-primary">
@@ -168,7 +168,7 @@
                         <span class="label-icon">🔒</span>
                         <span data-i18n="login.password">Hasło</span>
                     </label>
-                    <input type="password" id="newPassword" required minlength="6" placeholder="Minimum 6 znaków" data-i18n-placeholder="login.passwordPh" autocomplete="new-password">
+                    <input type="password" id="newPassword" required minlength="8" placeholder="Min. 8 znaków, Aa, cyfra, znak specjalny" data-i18n-placeholder="login.passwordPh" autocomplete="new-password">
                 </div>
 
                 <div class="form-group">
@@ -176,7 +176,7 @@
                         <span class="label-icon">🔒</span>
                         <span data-i18n="login.confirmPassword">Potwierdź hasło</span>
                     </label>
-                    <input type="password" id="newPasswordConfirm" required minlength="6" placeholder="Takie samo hasło" data-i18n-placeholder="login.confirmPh" autocomplete="new-password">
+                    <input type="password" id="newPasswordConfirm" required minlength="8" placeholder="Takie samo hasło" data-i18n-placeholder="login.confirmPh" autocomplete="new-password">
                 </div>
 
                 <button type="submit" class="btn btn-primary">
@@ -242,10 +242,10 @@
 
     <!-- Shared Modules (Regular Scripts) -->
     <script src="js/shared/supabase-config.js"></script>
-    <script src="js/shared/i18n.js?v=4"></script>
+    <script src="js/shared/i18n.js?v=5"></script>
     <script src="js/shared/pwa.js?v=1"></script>
     <script src="js/shared/dialogs.js"></script>
-    <script src="js/shared/auth.js"></script>
+    <script src="js/shared/auth.js?v=2"></script>
     <script src="js/shared/brick-hero.js?v=3"></script>
 
     <!-- Initialize modules and check if already logged in -->
@@ -308,6 +308,6 @@
     </script>
 
     <!-- Login page script -->
-    <script src="js/login.js"></script>
+    <script src="js/login.js?v=2"></script>
 </body>
 </html>
