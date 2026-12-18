@@ -1,0 +1,332 @@
+/**
+ * Skaner kodu kreskowego z pudełka zestawu (tylko w aplikacji na telefon).
+ *
+ *   BarcodeScan.open({ onResult({ code, setNumber, candidates, title }) })
+ *
+ * 1. Aparat (tylny) w okienku na cały ekran; czytamy EAN-13 / UPC-A / EAN-8 / UPC-E i QR.
+ *    - Android / Chrome: wbudowany BarcodeDetector.
+ *    - iPhone / Safari (brak BarcodeDetector): biblioteka zxing-wasm z naszego serwera
+ *      (js/vendor/barcode/), ładowana dopiero przy pierwszym skanowaniu.
+ *    - Bez dostępu do aparatu: „Zrób zdjęcie kodu” (zwykłe okno aparatu/galerii).
+ * 2. Kod -> numer zestawu:
+ *    - kody zapamiętane na tym telefonie (po wcześniejszym ręcznym wpisaniu numeru),
+ *    - Worker /api/barcode (baza UPCitemdb),
+ *    - zapas: ta sama baza prosto z telefonu (gdy Worker dostał limit).
+ * 3. onResult dostaje numer (albo setNumber: null, gdy kodu nie ma w bazie).
+ */
+(function () {
+    'use strict';
+
+    const VENDOR = '/js/vendor/barcode/';
+    const FORMATS = ['ean_13', 'upc_a', 'ean_8', 'upc_e', 'qr_code'];
+    const MEMORY_KEY = 'scannedBarcodes';
+
+    const tr = (key, fallback, vars) => {
+        if (window.I18N && typeof window.I18N.t === 'function') {
+            const v = window.I18N.t(key, vars);
+            if (v && v !== key) return v;
+        }
+        return fallback;
+    };
+
+    // ---------- Pamięć kodów na tym urządzeniu ----------
+    function memory() {
+        try { return JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function remember(code, setNumber) {
+        if (!code || !setNumber) return;
+        const m = memory();
+        m[code] = String(setNumber).trim();
+        try { localStorage.setItem(MEMORY_KEY, JSON.stringify(m)); } catch (e) { /* brak miejsca */ }
+    }
+
+    // ---------- Dekoder ----------
+    let detectorPromise = null;
+
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.async = true;
+            s.onload = resolve;
+            s.onerror = () => reject(new Error('load ' + src));
+            document.head.appendChild(s);
+        });
+    }
+
+    async function nativeDetector() {
+        if (!('BarcodeDetector' in window)) return null;
+        try {
+            const supported = await window.BarcodeDetector.getSupportedFormats();
+            if (!supported || !supported.includes('ean_13')) return null;
+            return new window.BarcodeDetector({ formats: FORMATS.filter((f) => supported.includes(f)) });
+        } catch (e) {
+            return null;
+        }
+    }
+
+    async function zxingDetector() {
+        if (!window.BarcodeDetectionAPI) await loadScript(VENDOR + 'barcode-detector.js');
+        const api = window.BarcodeDetectionAPI;
+        api.prepareZXingModule({
+            overrides: {
+                locateFile: (path, prefix) => (path.endsWith('.wasm') ? VENDOR + path : prefix + path)
+            },
+            fireImmediately: true
+        });
+        return new api.BarcodeDetector({ formats: FORMATS });
+    }
+
+    function getDetector() {
+        if (!detectorPromise) {
+            detectorPromise = (async () => (await nativeDetector()) || zxingDetector())();
+            detectorPromise.catch(() => { detectorPromise = null; });
+        }
+        return detectorPromise;
+    }
+
+    // ---------- Kod -> numer zestawu ----------
+    /** Numer zestawu wprost z treści kodu QR (np. adres strony produktu z numerem). */
+    function setNumberFromQr(text) {
+        const s = String(text || '');
+        const m = s.match(/(?:product|set|sets|building-instructions|instructions)[^0-9]{0,40}?(\d{4,7})(?:-\d{1,2})?(?!\d)/i) ||
+            s.match(/^\s*(\d{4,7})(?:-\d{1,2})?\s*$/);
+        return m ? m[1] : null;
+    }
+
+    async function lookupViaWorker(code) {
+        const res = await fetch('/api/barcode?code=' + encodeURIComponent(code), { headers: { Accept: 'application/json' } });
+        let data = null;
+        try { data = await res.json(); } catch (e) { /* brak treści */ }
+        if (res.ok && data && data.setNumber) return data;
+        if (res.status === 404) return { notFound: true, title: data && data.title };
+        throw new Error((data && data.error) || ('HTTP ' + res.status));
+    }
+
+    /** Zapas: ta sama darmowa baza zapytana prosto z telefonu (osobny limit na adres IP). */
+    async function lookupDirect(code) {
+        const res = await fetch('https://api.upcitemdb.com/prod/trial/lookup?upc=' + encodeURIComponent(code), {
+            headers: { Accept: 'application/json' }
+        });
+        if (!res.ok) return { notFound: res.status === 404 || res.status === 400 };
+        const data = await res.json();
+        const items = (data && data.items) || [];
+        const nums = [];
+        for (const it of items) {
+            const fromModel = String(it.model || '').match(/^(?:lego\s*)?(\d{4,7})(?:-\d{1,2})?$/i);
+            if (fromModel) nums.push(fromModel[1]);
+            const re = /(^|[^\d.,#])(\d{4,7})(-\d{1,2})?(?![\d.,%])/g;
+            let m;
+            while ((m = re.exec(it.title || ''))) {
+                const after = (it.title || '').slice(re.lastIndex, re.lastIndex + 10);
+                if (/^\s*(\+|pcs|pc\b|pieces?|elements?|szt)/i.test(after)) continue;
+                if (m[2].length === 4 && +m[2] >= 1949 && +m[2] <= 2035) continue;
+                nums.push(m[2]);
+            }
+        }
+        if (!nums.length) return { notFound: true, title: items[0] && items[0].title };
+        return { code, setNumber: nums[0], candidates: [...new Set(nums)].slice(0, 5), title: items[0] && items[0].title, source: 'upcitemdb' };
+    }
+
+    async function lookup(code, format) {
+        if (format === 'qr_code') {
+            const n = setNumberFromQr(code);
+            return n ? { code, setNumber: n, candidates: [n], source: 'qr' } : { code, setNumber: null };
+        }
+        const digits = code.replace(/\D/g, '');
+        const known = memory()[digits];
+        if (known) return { code: digits, setNumber: known, candidates: [known], source: 'memory' };
+
+        let workerError = null;
+        try {
+            const r = await lookupViaWorker(digits);
+            if (r.setNumber) return r;
+            if (r.notFound) return { code: digits, setNumber: null, title: r.title };
+        } catch (e) {
+            workerError = e;
+        }
+        try {
+            const r = await lookupDirect(digits);
+            if (r.setNumber) return r;
+            return { code: digits, setNumber: null, title: r.title };
+        } catch (e) {
+            return { code: digits, setNumber: null, error: (workerError || e).message };
+        }
+    }
+
+    // ---------- Okienko skanera ----------
+    let overlay = null;
+    let stream = null;
+    let running = false;
+
+    function stopCamera() {
+        running = false;
+        if (stream) {
+            stream.getTracks().forEach((t) => t.stop());
+            stream = null;
+        }
+    }
+
+    function close() {
+        stopCamera();
+        if (overlay) {
+            overlay.remove();
+            overlay = null;
+        }
+        document.documentElement.classList.remove('scan-open');
+    }
+
+    function setStatus(text, kind) {
+        if (!overlay) return;
+        const el = overlay.querySelector('[data-scan-status]');
+        el.textContent = text;
+        el.dataset.kind = kind || '';
+    }
+
+    function build(opts) {
+        overlay = document.createElement('div');
+        overlay.className = 'scan-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.innerHTML =
+            '<div class="scan-top">' +
+                '<h2 class="scan-title"></h2>' +
+                '<button type="button" class="scan-close" data-scan-close aria-label="">&times;</button>' +
+            '</div>' +
+            '<div class="scan-view">' +
+                '<video playsinline muted autoplay></video>' +
+                '<div class="scan-frame"><span class="scan-line"></span></div>' +
+            '</div>' +
+            '<p class="scan-status" data-scan-status aria-live="polite"></p>' +
+            '<div class="scan-actions">' +
+                '<label class="btn btn-secondary scan-photo">' +
+                    '<input type="file" accept="image/*" capture="environment" hidden data-scan-file>' +
+                    '<span data-scan-photo-label></span>' +
+                '</label>' +
+                '<button type="button" class="btn btn-secondary" data-scan-manual></button>' +
+            '</div>';
+
+        overlay.querySelector('.scan-title').textContent = tr('scan.title', 'Zeskanuj kod z pudełka');
+        overlay.querySelector('[data-scan-close]').setAttribute('aria-label', tr('common.close', 'Zamknij'));
+        overlay.querySelector('[data-scan-photo-label]').textContent = tr('scan.photo', '📷 Zrób zdjęcie kodu');
+        overlay.querySelector('[data-scan-manual]').textContent = tr('scan.manual', '⌨️ Wpisz numer ręcznie');
+
+        overlay.querySelector('[data-scan-close]').addEventListener('click', close);
+        overlay.querySelector('[data-scan-manual]').addEventListener('click', () => {
+            close();
+            opts.onResult({ code: null, setNumber: null, manual: true });
+        });
+        overlay.querySelector('[data-scan-file]').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            setStatus(tr('scan.reading', 'Odczytuję kod…'));
+            try {
+                const detector = await getDetector();
+                const bitmap = await createImageBitmap(file);
+                const found = await detector.detect(bitmap);
+                if (found && found.length) {
+                    await handleCode(found[0], opts);
+                } else {
+                    setStatus(tr('scan.noCodeInPhoto', 'Nie widać kodu na zdjęciu. Spróbuj z bliższej odległości.'), 'warn');
+                }
+            } catch (err) {
+                setStatus(tr('scan.noCodeInPhoto', 'Nie widać kodu na zdjęciu. Spróbuj z bliższej odległości.'), 'warn');
+            }
+            e.target.value = '';
+        });
+        document.addEventListener('keydown', onKey);
+
+        document.body.appendChild(overlay);
+        document.documentElement.classList.add('scan-open');
+    }
+
+    function onKey(e) {
+        if (e.key === 'Escape' && overlay) {
+            document.removeEventListener('keydown', onKey);
+            close();
+        }
+    }
+
+    async function handleCode(barcode, opts) {
+        stopCamera();
+        const raw = String(barcode.rawValue || '').trim();
+        if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { /* brak */ } }
+        overlay && overlay.classList.add('scan-found');
+        setStatus(tr('scan.searching', 'Kod {code} — szukam zestawu…', { code: raw }));
+        const result = await lookup(raw, barcode.format);
+        close();
+        opts.onResult(Object.assign({ code: raw, format: barcode.format }, result));
+    }
+
+    async function startCamera(opts) {
+        const video = overlay.querySelector('video');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setStatus(tr('scan.noCamera', 'Ten telefon nie udostępnia aparatu stronie. Zrób zdjęcie kodu albo wpisz numer.'), 'warn');
+            return;
+        }
+        setStatus(tr('scan.starting', 'Uruchamiam aparat…'));
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+            });
+        } catch (err) {
+            const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+            setStatus(denied
+                ? tr('scan.denied', 'Brak zgody na aparat. Zezwól na aparat w ustawieniach albo zrób zdjęcie kodu.')
+                : tr('scan.noCamera', 'Ten telefon nie udostępnia aparatu stronie. Zrób zdjęcie kodu albo wpisz numer.'), 'warn');
+            return;
+        }
+        if (!overlay) { stopCamera(); return; }
+        video.srcObject = stream;
+        try { await video.play(); } catch (e) { /* autoplay i tak ruszy */ }
+
+        let detector;
+        try {
+            detector = await getDetector();
+        } catch (err) {
+            setStatus(tr('scan.decoderError', 'Nie udało się uruchomić czytnika kodów. Zrób zdjęcie kodu albo wpisz numer.'), 'warn');
+            return;
+        }
+        if (!overlay) return;
+        setStatus(tr('scan.hint', 'Nakieruj aparat na kod kreskowy z boku lub spodu pudełka.'));
+
+        running = true;
+        const tick = async () => {
+            if (!running || !overlay) return;
+            if (video.readyState >= 2 && video.videoWidth) {
+                try {
+                    const found = await detector.detect(video);
+                    const hit = (found || []).find((b) => b.rawValue && (b.format === 'qr_code' || /^\d{8,14}$/.test(b.rawValue)));
+                    if (hit && running) {
+                        await handleCode(hit, opts);
+                        return;
+                    }
+                } catch (e) { /* następna klatka */ }
+            }
+            setTimeout(tick, 200);
+        };
+        tick();
+    }
+
+    function open(opts) {
+        if (overlay) close();
+        build(opts || {});
+        startCamera(opts || {});
+        // Wczytaj dekoder od razu, równolegle z aparatem
+        getDetector().catch(() => {});
+    }
+
+    /** Czy pokazywać przycisk: w aplikacji na telefon albo z ?skaner w adresie (do testów). */
+    function enabled() {
+        const forced = /[?&]skaner\b/.test(location.search);
+        if (forced) {
+            try { sessionStorage.setItem('scanForced', '1'); } catch (e) { /* brak */ }
+        }
+        let wasForced = false;
+        try { wasForced = sessionStorage.getItem('scanForced') === '1'; } catch (e) { /* brak */ }
+        return forced || wasForced || !!(window.PWA && window.PWA.isApp());
+    }
+
+    window.BarcodeScan = { open, close, remember, lookup, enabled, setNumberFromQr };
+})();

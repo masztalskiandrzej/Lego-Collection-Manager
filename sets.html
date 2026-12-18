@@ -242,6 +242,7 @@
     <meta name="apple-mobile-web-app-title" content="Bricks">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="stylesheet" href="css/pwa.css?v=1">
+    <link rel="stylesheet" href="css/barcode-scan.css?v=1">
 </head>
 <body>
     <div class="app-container">
@@ -359,6 +360,8 @@
                             <input type="text" id="searchInput" placeholder="Szukaj po nazwie, numerze zestawu lub notatkach..." data-i18n-placeholder="toolbar.searchSets">
                         </div>
                         <button class="btn btn-primary" id="addItemBtn" data-i18n="header.addSet">+ Dodaj zestaw</button>
+                        <!-- Tylko w aplikacji na telefon (pokazuje js/shared/barcode-scan.js) -->
+                        <button class="btn btn-scan" id="scanSetBtn" type="button" hidden data-i18n="header.scanSet">📷 Zeskanuj zestaw</button>
                     </div>
                     <div class="toolbar-controls">
                         <div class="sort-control">
@@ -767,6 +770,7 @@
     <script src="js/shared/export-import.js"></script>
     <script src="js/shared/social-sharing.js"></script>
     <script src="js/shared/ai-vision.js"></script>
+    <script src="js/shared/barcode-scan.js?v=1"></script>
     <script src="js/shared/mobile.js"></script>
 
     <!-- Initialize modules after all loaded -->

@@ -19,3 +19,7 @@
 /manifest.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
   Cache-Control: public, max-age=3600
+
+# Czytnik kodów kreskowych (biblioteka, wczytywana tylko przy skanowaniu)
+/js/vendor/barcode/*
+  Cache-Control: public, max-age=2592000

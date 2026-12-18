@@ -6,11 +6,13 @@
  *   dla których nie ma pliku.
  * - /api/rates      — kursy walut (USD -> PLN, EUR) z EBC (frankfurter), zapas: NBP.
  * - /api/bricklink/* — dane figurek z katalogu BrickLink (numery sw0196 itp.), patrz bricklink.js.
+ * - /api/barcode   — kod kreskowy z pudełka -> numer zestawu (skaner w aplikacji), patrz barcode.js.
  * - scheduled() raz dziennie wysyła drobne zapytanie do Supabase, żeby darmowy
  *   projekt nie został wstrzymany po 7 dniach bez ruchu.
  */
 
 import { handleBrickLink } from './bricklink.js';
+import { handleBarcode } from './barcode.js';
 
 const SUPABASE_URL = 'https://oscjielqlfgdhfugspzm.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TiUIqq3kZtcdRg2Kr65b5A_-kjFFkqA';
@@ -91,6 +93,11 @@ export default {
         if (url.pathname.startsWith('/api/bricklink/')) {
             if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
             return cached(request, ctx, 7 * 24 * 3600, () => handleBrickLink(url, json));
+        }
+
+        if (url.pathname === '/api/barcode') {
+            if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
+            return cached(request, ctx, 30 * 24 * 3600, () => handleBarcode(url, json));
         }
 
         return env.ASSETS.fetch(request);
