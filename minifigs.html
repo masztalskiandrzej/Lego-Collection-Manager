@@ -1033,43 +1033,18 @@
                 };
             }
 
-            // Generate QR Code
+            // Kod QR i publiczny link: okno z linkiem (tabela shares w Supabase, strona public.html)
             const generateQRBtn = document.getElementById('generateQRBtn');
             if (generateQRBtn) {
-                generateQRBtn.onclick = async function() {
-                    try {
-                        const collectionUrl = window.location.href;
-                        const qrDataUrl = await window.SocialSharing.generateQRCode(collectionUrl);
-
-                        const link = document.createElement('a');
-                        link.href = qrDataUrl;
-                        link.download = 'collection-qr-code.png';
-                        link.click();
-
-                        Dialogs.alert(t('msg.qrDownloaded'));
-                    } catch (error) {
-                        Dialogs.alert(t('msg.qrErr') + error.message);
-                    }
+                generateQRBtn.onclick = function() {
+                    window.SocialSharing.showShareDialog('minifigs', { qr: true });
                 };
             }
 
-            // Public Link
             const publicLinkBtn = document.getElementById('publicLinkBtn');
             if (publicLinkBtn) {
-                publicLinkBtn.onclick = async function() {
-                    try {
-                        const userId = window.Auth?.getUserId();
-                        if (!userId) {
-                            Dialogs.alert(t('msg.loginRequiredPublic'));
-                            return;
-                        }
-
-                        const publicLink = window.ExportImport.generatePublicLink(userId, 'minifigs');
-                        await navigator.clipboard.writeText(publicLink);
-                        Dialogs.alert(t('msg.publicLinkCopied') + '\n\n' + publicLink);
-                    } catch (error) {
-                        Dialogs.alert(t('msg.publicLinkErr') + error.message);
-                    }
+                publicLinkBtn.onclick = function() {
+                    window.SocialSharing.showShareDialog('minifigs');
                 };
             }
 

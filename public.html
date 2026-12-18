@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Bricks Collection Manager</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+    <link rel="stylesheet" href="css/styles.css">
+    <script>
+        (function() {
+            if (localStorage.getItem('darkMode') === 'true') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+    <style>
+        /* Publiczny podgląd kolekcji (link z „Wygeneruj publiczny link” / kod QR) */
+        body {
+            background: linear-gradient(135deg, #FFE5E5 0%, #E5F5FF 50%, #FFF5E5 100%);
+            min-height: 100vh;
+        }
+        .pub-header {
+            background: linear-gradient(135deg, #001f3f 0%, #FFD500 100%);
+            box-shadow: 0 6px 30px rgba(0, 31, 63, 0.4);
+            color: #fff;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .pub-brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; }
+        .pub-brand img { width: 32px; height: 32px; }
+        .pub-cta {
+            background: #fff; color: #001f3f; border-radius: 10px; padding: 8px 14px;
+            font-weight: 600; font-size: .9rem; text-decoration: none;
+        }
+        .pub-main { max-width: 1400px; margin: 0 auto; padding: 24px 20px 40px; }
+        .pub-title { margin: 0 0 4px; font-size: 1.6rem; color: #001f3f; }
+        .pub-sub { margin: 0 0 18px; color: #555; }
+        .pub-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .pub-tools input, .pub-tools select {
+            padding: 10px 12px; border: 1px solid #d5dae1; border-radius: 10px;
+            font: inherit; font-size: .95rem; background: #fff; color: #222;
+        }
+        .pub-tools input { flex: 1; min-width: 200px; }
+        .pub-msg { text-align: center; padding: 60px 20px; color: #555; font-size: 1.05rem; }
+        [data-theme="dark"] body { background: #10141c; }
+        [data-theme="dark"] .pub-title { color: #e8eaf0; }
+        [data-theme="dark"] .pub-sub, [data-theme="dark"] .pub-msg { color: #9aa3b2; }
+        [data-theme="dark"] .pub-tools input, [data-theme="dark"] .pub-tools select {
+            background: #1e2430; border-color: #2f3747; color: #e8eaf0;
+        }
+        .item-card .card-header { gap: 8px; }
+    </style>
+</head>
+<body>
+    <header class="pub-header">
+        <a class="pub-brand" href="/">
+            <img src="images/favicon-192.png" alt="">
+            <span>Bricks Collection Manager</span>
+        </a>
+        <a class="pub-cta" href="/login.html" data-i18n="public.cta">Załóż własną kolekcję</a>
+    </header>
+
+    <main class="pub-main">
+        <h1 class="pub-title" id="pubTitle"></h1>
+        <p class="pub-sub" id="pubSub"></p>
+        <div class="pub-tools" id="pubTools" hidden>
+            <input type="search" id="pubSearch" data-i18n-placeholder="public.search" placeholder="Szukaj…">
+            <select id="pubStatus">
+                <option value="all" data-i18n="public.all">Wszystkie</option>
+                <option value="owned" data-i18n="status.owned">Posiadane</option>
+                <option value="wishlist" data-i18n="status.wishlist">Lista życzeń</option>
+            </select>
+        </div>
+        <div class="collection-grid" id="pubGrid"></div>
+        <div class="pub-msg" id="pubMsg"></div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+    <script src="js/shared/supabase-config.js"></script>
+    <script src="js/shared/i18n.js"></script>
+    <script>
+    (function () {
+        const t = (k, v) => window.I18N.t(k, v);
+        const $ = (id) => document.getElementById(id);
+        let data = null;
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function card(item, isSet) {
+            const status = item.status || 'owned';
+            const img = item.img
+                ? `<div class="card-image"><img src="${esc(item.img)}" alt="${esc(item.name)}" loading="lazy" onerror="this.parentElement.classList.add('no-image');this.remove()"></div>`
+                : `<div class="card-image no-image"><span class="placeholder-icon">&#9632;</span></div>`;
+            const details = [];
+            if (item.condition) details.push(t('condition.' + item.condition));
+            return `
+                <div class="item-card">
+                    <div class="card-header">
+                        <span class="card-type ${isSet ? 'set' : 'minifigure'}">${t(isSet ? 'type.set' : 'type.minifig')}</span>
+                        <span class="card-status ${esc(status)}">${t('status.' + status)}</span>
+                    </div>
+                    ${img}
+                    <div class="card-body">
+                        <div class="card-main-info">
+                            <h3 class="card-name">${esc(item.name)}</h3>
+                            ${item.number ? `<p class="card-number">${isSet ? '#' : ''}${esc(item.number)}</p>` : ''}
+                            <p class="card-info">${esc(item.theme || '')} ${item.year ? `&bull; ${item.year}` : ''}</p>
+                            ${item.piece_count ? `<p class="card-info">${t('card.pieces', { n: Number(item.piece_count).toLocaleString() })}</p>` : ''}
+                        </div>
+                        ${details.length ? `<div class="card-details">${details.map(d => `<span class="card-detail">${esc(d)}</span>`).join('')}</div>` : ''}
+                    </div>
+                </div>`;
+        }
+
+        function render() {
+            if (!data) return;
+            const isSet = data.type === 'set';
+            document.title = t(isSet ? 'public.titleSets' : 'public.titleMinifigs') + ' — Bricks Collection Manager';
+            $('pubTitle').textContent = t(isSet ? 'public.titleSets' : 'public.titleMinifigs');
+
+            const q = $('pubSearch').value.trim().toLowerCase();
+            const st = $('pubStatus').value;
+            const list = data.items.filter(it =>
+                (st === 'all' || (it.status || 'owned') === st) &&
+                (!q || [it.name, it.number, it.theme].some(v => v && String(v).toLowerCase().includes(q)))
+            );
+            $('pubSub').textContent = t('public.count', { n: data.items.length });
+            $('pubGrid').innerHTML = list.map(it => card(it, isSet)).join('');
+            $('pubMsg').hidden = list.length > 0;
+            if (!list.length) $('pubMsg').textContent = t(data.items.length ? 'public.noMatch' : 'public.empty');
+        }
+
+        function fail(key) {
+            $('pubMsg').hidden = false;
+            $('pubMsg').textContent = t(key);
+        }
+
+        async function load() {
+            const token = new URLSearchParams(location.search).get('t');
+            if (!token) return fail('public.invalid');
+            const sb = window.getSupabase && window.getSupabase();
+            if (!sb) return fail('public.error');
+
+            const { data: res, error } = await sb.rpc('get_shared_collection', { p_token: token });
+            if (error) return fail('public.error');
+            if (!res) return fail('public.invalid');
+
+            // Zdjęcia z prywatnego bucketu: podpisane linki (polityka „read shared”)
+            const paths = res.items.map(it => it.image_path).filter(Boolean);
+            const signed = {};
+            if (paths.length) {
+                const { data: urls } = await sb.storage.from('item-images').createSignedUrls(paths, 3600);
+                (urls || []).forEach(u => { if (u && u.path && u.signedUrl) signed[u.path] = u.signedUrl; });
+            }
+            res.items.forEach(it => { it.img = signed[it.image_path] || it.image_url || null; });
+
+            data = res;
+            $('pubTools').hidden = res.items.length === 0;
+            render();
+        }
+
+        $('pubMsg').textContent = t('public.loading');
+        $('pubSearch').addEventListener('input', render);
+        $('pubStatus').addEventListener('change', render);
+        document.addEventListener('languagechange', render);
+        load().catch(() => fail('public.error'));
+    })();
+    </script>
+</body>
+</html>
