@@ -64,6 +64,7 @@ export async function handleBarcode(url, json) {
         return json({ error: 'unavailable' }, 502);
     }
 
+    if (!res.ok) console.log(`barcode ${code}: UPCitemdb HTTP ${res.status}`);
     if (res.status === 429) return json({ error: 'limit' }, 429);
     if (res.status === 400 || res.status === 404) return json({ error: 'not_found' }, 404);
     if (!res.ok) return json({ error: 'unavailable' }, 502);
@@ -74,6 +75,7 @@ export async function handleBarcode(url, json) {
     const items = (data && data.items) || [];
     const candidates = pickSetNumbers(items);
     if (!candidates.length) {
+        console.log(`barcode ${code}: brak numeru (${items.length} wyników) ${items[0] ? items[0].title : ''}`);
         return json({ error: 'not_found', title: items[0] ? items[0].title : null }, 404);
     }
     return json({

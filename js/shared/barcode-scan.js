@@ -33,11 +33,57 @@
     function memory() {
         try { return JSON.parse(localStorage.getItem(MEMORY_KEY) || '{}') || {}; } catch (e) { return {}; }
     }
-    function remember(code, setNumber) {
+    /**
+     * Zapamiętaj kod -> numer: na tym telefonie i we wspólnej liście kodów
+     * (tabela public.barcodes w Supabase; jeśli jej nie ma, zostaje tylko telefon).
+     */
+    function remember(code, setNumber, source) {
         if (!code || !setNumber) return;
+        const num = String(setNumber).trim();
         const m = memory();
-        m[code] = String(setNumber).trim();
+        m[code] = num;
         try { localStorage.setItem(MEMORY_KEY, JSON.stringify(m)); } catch (e) { /* brak miejsca */ }
+        shareMapping(code, num, source).catch(() => {});
+    }
+
+    function db() {
+        try { return typeof window.getSupabase === 'function' ? window.getSupabase() : null; } catch (e) { return null; }
+    }
+
+    /** Wspólna lista kodów: numer zestawu albo null (brak, brak tabeli, brak logowania). */
+    async function lookupShared(code) {
+        const client = db();
+        if (!client) return null;
+        try {
+            const { data, error } = await client.from('barcodes').select('set_number').eq('code', code).maybeSingle();
+            if (error || !data) return null;
+            return data.set_number || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    async function shareMapping(code, setNumber, source) {
+        const client = db();
+        if (!client || !/^\d{8,14}$/.test(code)) return;
+        const src = source === 'upcitemdb' || source === 'qr' ? source : 'user';
+        // Nowy kod: dodaj. Istniejący: poprawi się tylko wiersz dodany przez tę osobę (RLS).
+        await client.from('barcodes').upsert(
+            { code, set_number: setNumber, source: src, updated_at: new Date().toISOString() },
+            { onConflict: 'code' }
+        );
+    }
+
+    /**
+     * Kod z naklejki sklepu (cena / magazyn), a nie producenta: EAN-13 zaczynający się od 2,
+     * UPC-A od 2 lub 4, EAN-8 od 2. Takie kody każdy sklep nadaje po swojemu.
+     */
+    function isStoreCode(code, format) {
+        const c = String(code || '');
+        if (/^\d{13}$/.test(c)) return c[0] === '2' || (c.slice(0, 2) === '02' || c.slice(0, 2) === '04');
+        if (/^\d{12}$/.test(c)) return c[0] === '2' || c[0] === '4';
+        if (/^\d{8}$/.test(c) && format === 'ean_8') return c[0] === '2';
+        return false;
     }
 
     // ---------- Dekoder ----------
@@ -133,9 +179,13 @@
             const n = setNumberFromQr(code);
             return n ? { code, setNumber: n, candidates: [n], source: 'qr' } : { code, setNumber: null };
         }
-        const digits = code.replace(/\D/g, '');
+        let digits = code.replace(/\D/g, '');
+        // UPC-A czytany jako EAN-13 z zerem z przodu -> ten sam kod co 12 cyfr
+        if (digits.length === 13 && digits[0] === '0') digits = digits.slice(1);
         const known = memory()[digits];
         if (known) return { code: digits, setNumber: known, candidates: [known], source: 'memory' };
+        const shared = await lookupShared(digits);
+        if (shared) return { code: digits, setNumber: shared, candidates: [shared], source: 'shared' };
 
         let workerError = null;
         try {
@@ -223,9 +273,12 @@
             try {
                 const detector = await getDetector();
                 const bitmap = await createImageBitmap(file);
-                const found = await detector.detect(bitmap);
-                if (found && found.length) {
-                    await handleCode(found[0], opts);
+                const found = (await detector.detect(bitmap)) || [];
+                const good = found.find((b) => b.rawValue && !isStoreCode(b.rawValue, b.format));
+                if (good) {
+                    await handleCode(good, opts);
+                } else if (found.length) {
+                    setStatus(tr('scan.storeCode', 'To kod z naklejki sklepu, nie z pudełka. Zeskanuj kod nadrukowany na pudełku (zwykle z boku lub na spodzie).'), 'warn');
                 } else {
                     setStatus(tr('scan.noCodeInPhoto', 'Nie widać kodu na zdjęciu. Spróbuj z bliższej odległości.'), 'warn');
                 }
@@ -297,7 +350,11 @@
             if (video.readyState >= 2 && video.videoWidth) {
                 try {
                     const found = await detector.detect(video);
-                    const hit = (found || []).find((b) => b.rawValue && (b.format === 'qr_code' || /^\d{8,14}$/.test(b.rawValue)));
+                    const codes = (found || []).filter((b) => b.rawValue && (b.format === 'qr_code' || /^\d{8,14}$/.test(b.rawValue)));
+                    const hit = codes.find((b) => !isStoreCode(b.rawValue, b.format));
+                    if (!hit && codes.length) {
+                        setStatus(tr('scan.storeCode', 'To kod z naklejki sklepu, nie z pudełka. Zeskanuj kod nadrukowany na pudełku (zwykle z boku lub na spodzie).'), 'warn');
+                    }
                     if (hit && running) {
                         await handleCode(hit, opts);
                         return;
@@ -328,5 +385,5 @@
         return forced || wasForced || !!(window.PWA && window.PWA.isApp());
     }
 
-    window.BarcodeScan = { open, close, remember, lookup, enabled, setNumberFromQr };
+    window.BarcodeScan = { open, close, remember, lookup, enabled, setNumberFromQr, isStoreCode };
 })();
