@@ -93,8 +93,13 @@ export async function handleBrickLink(url, json) {
             if (!isSetNum(set)) return json({ error: 'bad set number' }, 400);
             if (!set.includes('-')) set += '-1';
             const html = await fetchHtml(`${BL}/catalogItemInv.asp?S=${encodeURIComponent(set)}&viewItemType=M`);
-            if (!/Inventory of Set/i.test(html)) return json(null, 404);
-            return json({ minifigs: parseSetInventory(html), source: 'bricklink' }, 200, 7 * 24 * 3600);
+            const minifigs = parseSetInventory(html);
+            if (!minifigs.length) {
+                // Zestaw bez figurek albo brak w katalogu — klient użyje Rebrickable
+                const title = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '';
+                return json({ minifigs: null, title: decodeHtml(title).slice(0, 120) }, 404);
+            }
+            return json({ minifigs, source: 'bricklink' }, 200, 7 * 24 * 3600);
         }
         return json({ error: 'not found' }, 404);
     } catch (e) {
