@@ -464,6 +464,74 @@
         tick();
     }
 
+    /** Zdjęcie pudełka wybrane poza oknem skanera: pokaż okno i od razu rozpoznawaj. */
+    function openWithBoxPhoto(file, opts) {
+        if (overlay) close();
+        build(opts || {});
+        overlay.classList.add('scan-box-mode');
+        recognizeBox(file, opts || {});
+    }
+
+    // ---------- „+ Dodaj zestaw”: wybór sposobu ----------
+    let sheet = null;
+
+    function closeChooser() {
+        if (sheet) { sheet.remove(); sheet = null; }
+        document.removeEventListener('keydown', onChooserKey);
+    }
+
+    function onChooserKey(e) {
+        if (e.key === 'Escape') closeChooser();
+    }
+
+    function chooser(opts) {
+        closeChooser();
+        sheet = document.createElement('div');
+        sheet.className = 'add-choice-overlay';
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.innerHTML =
+            '<div class="add-choice">' +
+                '<div class="add-choice-head"><h2></h2>' +
+                    '<button type="button" class="add-choice-close" data-choice-close>&times;</button></div>' +
+                '<button type="button" class="add-choice-opt" data-choice="manual"><span class="add-choice-ico">⌨️</span>' +
+                    '<span class="add-choice-txt"><strong></strong><small></small></span></button>' +
+                '<label class="add-choice-opt" data-choice="box"><span class="add-choice-ico">📦</span>' +
+                    '<span class="add-choice-txt"><strong></strong><small></small></span>' +
+                    '<input type="file" accept="image/*" capture="environment" hidden data-choice-file></label>' +
+                '<button type="button" class="add-choice-opt" data-choice="barcode"><span class="add-choice-ico">▥</span>' +
+                    '<span class="add-choice-txt"><strong></strong><small></small></span></button>' +
+            '</div>';
+        const fill = (key, title, sub) => {
+            const el = sheet.querySelector('[data-choice="' + key + '"]');
+            el.querySelector('strong').textContent = title;
+            el.querySelector('small').textContent = sub;
+        };
+        sheet.querySelector('h2').textContent = tr('form.addSetTitle', 'Dodaj zestaw');
+        sheet.querySelector('[data-choice-close]').setAttribute('aria-label', tr('common.close', 'Zamknij'));
+        fill('manual', tr('add.manual', 'Wpisz ręcznie'), tr('add.manualSub', 'Numer zestawu albo nazwa'));
+        fill('box', tr('add.box', 'Zeskanuj pudełko'), tr('add.boxSub', 'Zdjęcie przodu pudełka, rozpoznamy zestaw'));
+        fill('barcode', tr('add.barcode', 'Zeskanuj kod kreskowy'), tr('add.barcodeSub', 'Kod z boku lub spodu pudełka'));
+
+        sheet.addEventListener('click', (e) => { if (e.target === sheet) closeChooser(); });
+        sheet.querySelector('[data-choice-close]').addEventListener('click', closeChooser);
+        sheet.querySelector('[data-choice="manual"]').addEventListener('click', () => {
+            closeChooser();
+            opts.onResult({ code: null, setNumber: null, manual: true });
+        });
+        sheet.querySelector('[data-choice-file]').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            closeChooser();
+            if (file) openWithBoxPhoto(file, opts);
+        });
+        sheet.querySelector('[data-choice="barcode"]').addEventListener('click', () => {
+            closeChooser();
+            open(opts);
+        });
+        document.addEventListener('keydown', onChooserKey);
+        document.body.appendChild(sheet);
+    }
+
     function open(opts) {
         if (overlay) close();
         build(opts || {});
@@ -472,7 +540,7 @@
         getDetector().catch(() => {});
     }
 
-    /** Czy pokazywać przycisk: w aplikacji na telefon albo z ?skaner w adresie (do testów). */
+    /** Czy „+ Dodaj zestaw” ma pokazywać wybór ze skanowaniem: w aplikacji na telefon albo z ?skaner w adresie (do testów). */
     function enabled() {
         const forced = /[?&]skaner\b/.test(location.search);
         if (forced) {
@@ -483,5 +551,5 @@
         return forced || wasForced || !!(window.PWA && window.PWA.isApp());
     }
 
-    window.BarcodeScan = { open, close, remember, lookup, enabled, setNumberFromQr, isStoreCode };
+    window.BarcodeScan = { open, chooser, close, remember, lookup, enabled, setNumberFromQr, isStoreCode };
 })();
