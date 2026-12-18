@@ -1,0 +1,68 @@
+/* ===== Podpowiedzi zestawów po nazwie w formularzu „Dodaj zestaw” (js/sets/name-search.js) ===== */
+#itemName + .name-suggest { margin-top: 6px; }
+
+.name-suggest {
+    max-height: 320px;
+    overflow-y: auto;
+    border: 2px solid #e0e0e0;
+    border-radius: var(--radius-md, 8px);
+    background: var(--bg-secondary, #fff);
+    box-shadow: var(--shadow-md, 0 4px 6px rgba(0, 0, 0, 0.1));
+}
+.name-suggest[hidden] { display: none; }
+
+.name-suggest-msg {
+    padding: 12px;
+    font-size: 0.9rem;
+    color: var(--text-secondary, #666);
+}
+
+.name-suggest-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid #eee;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.name-suggest-item:last-child { border-bottom: none; }
+.name-suggest-item:hover,
+.name-suggest-item:focus-visible { background: rgba(255, 213, 0, 0.18); outline: none; }
+
+.name-suggest-img {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    background: #f3f3f3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.name-suggest-img img { width: 100%; height: 100%; object-fit: contain; }
+
+.name-suggest-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name-suggest-txt strong {
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.name-suggest-txt small { font-size: 0.8rem; color: var(--text-secondary, #666); }
+
+.name-suggest-hint { display: block; margin-top: 4px; }
+.name-suggest-hint[hidden] { display: none; }
+
+[data-theme="dark"] .name-suggest { background: #1e1e1e; border-color: #3a3a3a; }
+[data-theme="dark"] .name-suggest-item { border-bottom-color: #2c2c2c; }
+[data-theme="dark"] .name-suggest-img { background: #2a2a2a; }
+[data-theme="dark"] .name-suggest-txt small,
+[data-theme="dark"] .name-suggest-msg { color: #aaa; }

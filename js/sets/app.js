@@ -257,6 +257,17 @@ const App = {
         }
 
         // Auto-Fill data button
+        // Podpowiedzi zestawów po nazwie (np. „Millennium Falcon”): wybór uzupełnia formularz
+        if (window.SetNameSearch) {
+            window.SetNameSearch.init(async (r) => {
+                const num = document.getElementById('itemNumber');
+                const name = document.getElementById('itemName');
+                if (num) num.value = r.setNumber;
+                if (name && r.name) name.value = r.name;
+                await this.handleAutoFillData();
+            });
+        }
+
         const autoFillDataBtn = document.getElementById('autoFillDataBtn');
         if (autoFillDataBtn) {
             autoFillDataBtn.addEventListener('click', () => {

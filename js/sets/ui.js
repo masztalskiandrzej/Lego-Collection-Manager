@@ -228,6 +228,7 @@ const UI = {
 
         // Reset image upload state
         this.resetImageUpload();
+        if (window.SetNameSearch) window.SetNameSearch.reset();
 
         if (item) {
             // Edit mode
@@ -257,6 +258,10 @@ const UI = {
             // Add mode
             title.textContent = t('form.addSetTitle');
         }
+
+        // Podpowiedzi po nazwie działają tylko przy dodawaniu
+        const nameHint = document.querySelector('.name-suggest-hint');
+        if (nameHint) nameHint.hidden = !!item;
 
         modal.classList.add('active');
         document.getElementById('itemName').focus();
