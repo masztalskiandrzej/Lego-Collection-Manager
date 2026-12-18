@@ -17,6 +17,11 @@ const BL_HEADERS = {
 export const isBrickLinkFigNum = (n) => /^[a-z]{1,8}\d{2,5}[a-z]?$/i.test(n) && !/^fig/i.test(n);
 const isSetNum = (n) => /^[0-9a-z]{2,12}(-\d{1,2})?$/i.test(n);
 
+const NAMED = {
+    amp: '&', eacute: 'é', Eacute: 'É', aacute: 'á', iacute: 'í', oacute: 'ó', uacute: 'ú',
+    egrave: 'è', agrave: 'à', ouml: 'ö', uuml: 'ü', auml: 'ä', ntilde: 'ñ', ccedil: 'ç', reg: '®', trade: '™'
+};
+
 function decodeHtml(s) {
     return s
         .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(parseInt(d, 10)))
@@ -26,7 +31,7 @@ function decodeHtml(s) {
         .replace(/&#39;|&apos;/g, "'")
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
-        .replace(/&amp;/g, '&')
+        .replace(/&([a-z]+);/gi, (m, n) => NAMED[n] || m)
         .replace(/\s+/g, ' ')
         .trim();
 }
@@ -80,6 +85,39 @@ export function parseSetInventory(html) {
     return out;
 }
 
+/** Zakładka inwentarza z nowego katalogu (catalogitem_invtab.page). */
+export function parseInvTab(html) {
+    const rows = html.split(/class="pciinvItemRow/i).slice(1);
+    const out = [];
+    for (const row of rows) {
+        const num = (row.match(/catalogitem\.page\?M=([A-Za-z0-9-]+)/i) || [])[1];
+        if (!num) continue;
+        const qty = (row.match(/<\/span><\/TD>\s*<TD>\s*(\d+)\s*<\/TD>/i) || [])[1];
+        const name = (row.match(/<b>([\s\S]*?)<\/b>/i) || [])[1] || '';
+        const q = qty ? parseInt(qty, 10) : 1;
+        const existing = out.find((f) => f.figureNumber === num);
+        if (existing) { existing.quantity += q; continue; }
+        out.push({ figureNumber: num, name: decodeHtml(name), quantity: q, imageUrl: blImage(num) });
+    }
+    return out;
+}
+
+async function setMinifigs(set) {
+    // Nowy katalog (stare catalogItemInv.asp nie odpowiada Workerowi)
+    const page = await fetchHtml(`${BL}/v2/catalog/catalogitem.page?S=${encodeURIComponent(set)}`);
+    const idItem = (page.match(/idItem\s*:\s*(\d+)/) || [])[1];
+    if (idItem) {
+        const inv = await fetchHtml(`${BL}/v2/catalog/catalogitem_invtab.page?idItem=${idItem}&st=1`);
+        const list = parseInvTab(inv);
+        if (list.length) return list;
+    }
+    try {
+        return parseSetInventory(await fetchHtml(`${BL}/catalogItemInv.asp?S=${encodeURIComponent(set)}&viewItemType=M`));
+    } catch (e) {
+        return [];
+    }
+}
+
 export async function handleBrickLink(url, json) {
     try {
         if (url.pathname === '/api/bricklink/minifig') {
@@ -92,13 +130,9 @@ export async function handleBrickLink(url, json) {
             let set = (url.searchParams.get('set') || '').trim();
             if (!isSetNum(set)) return json({ error: 'bad set number' }, 400);
             if (!set.includes('-')) set += '-1';
-            const html = await fetchHtml(`${BL}/catalogItemInv.asp?S=${encodeURIComponent(set)}&viewItemType=M`);
-            const minifigs = parseSetInventory(html);
-            if (!minifigs.length) {
-                // Zestaw bez figurek albo brak w katalogu — klient użyje Rebrickable
-                const title = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '';
-                return json({ minifigs: null, title: decodeHtml(title).slice(0, 120) }, 404);
-            }
+            const minifigs = await setMinifigs(set);
+            // Zestaw bez figurek albo brak w katalogu — klient użyje Rebrickable
+            if (!minifigs.length) return json({ minifigs: null }, 404);
             return json({ minifigs, source: 'bricklink' }, 200, 7 * 24 * 3600);
         }
         return json({ error: 'not found' }, 404);
