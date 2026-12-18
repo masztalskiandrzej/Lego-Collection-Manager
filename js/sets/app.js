@@ -99,21 +99,16 @@ const App = {
      * Bind all event listeners
      */
     bindEvents() {
-        // Add Item button
+        // „+ Dodaj zestaw”: w aplikacji na telefon trzy opcje (wpisz ręcznie / zeskanuj pudełko /
+        // zeskanuj kod kreskowy, js/shared/barcode-scan.js), w przeglądarce od razu formularz.
         document.getElementById('addItemBtn').addEventListener('click', () => {
             this.pendingScanCode = null;
-            UI.showModal();
+            if (window.BarcodeScan && window.BarcodeScan.enabled()) {
+                window.BarcodeScan.chooser({ onResult: (r) => this.handleScanResult(r) });
+            } else {
+                UI.showModal();
+            }
         });
-
-        // „Zeskanuj zestaw” — tylko w aplikacji na telefon
-        const scanBtn = document.getElementById('scanSetBtn');
-        if (scanBtn && window.BarcodeScan && window.BarcodeScan.enabled()) {
-            scanBtn.hidden = false;
-            document.documentElement.classList.add('scan-enabled');
-            scanBtn.addEventListener('click', () => {
-                window.BarcodeScan.open({ onResult: (r) => this.handleScanResult(r) });
-            });
-        }
 
         // Przycisk konta otwiera menu (opcje kolekcji + Wyloguj): js/shared/account-menu.js
 
