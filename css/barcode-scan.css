@@ -4,7 +4,8 @@
     flex-shrink: 0;
     white-space: nowrap;
     background: var(--lego-yellow, #FFD500);
-    color: #001f3f;
+    /* czarny napis na żółtym (także w ciemnym motywie, gdzie .btn ma biały) */
+    color: #000 !important;
     font-weight: 700;
     border: none;
 }

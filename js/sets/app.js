@@ -115,20 +115,7 @@ const App = {
             });
         }
 
-        // User button - logout
-        const userBtn = document.getElementById('userBtn');
-        if (userBtn) {
-            userBtn.addEventListener('click', async () => {
-                if (await Dialogs.confirm(t('msg.logoutConfirm'))) {
-                    try {
-                        await window.Auth.logout();
-                        window.location.href = 'login.html';
-                    } catch (error) {
-                        UI.showNotification(t('msg.logoutError') + error.message, 'error');
-                    }
-                }
-            });
-        }
+        // Przycisk konta otwiera menu (opcje kolekcji + Wyloguj): js/shared/account-menu.js
 
         // Search input
         // Search input (debounced)

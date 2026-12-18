@@ -1,0 +1,108 @@
+/* Menu konta (przycisk z ludzikiem) — Zestawy i Minifigurki.
+ * Obsługa: js/shared/account-menu.js. Menu ma position:fixed, a JS ustawia
+ * top/right pod przyciskiem. Schowane menu: visibility:hidden +
+ * pointer-events:none, żeby niewidoczne pozycje nie łapały dotyku. */
+.account-menu {
+    position: fixed;
+    top: 70px;
+    right: 12px;
+    width: 250px;
+    max-width: calc(100vw - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.22);
+    z-index: 999999;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+.account-menu.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition-delay: 0s;
+}
+
+.account-menu-email {
+    padding: 6px 10px 8px;
+    font-size: 0.78rem;
+    color: #666;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    margin-bottom: 2px;
+}
+.account-menu-email[hidden] { display: none; }
+
+.account-menu-label {
+    padding: 8px 10px 2px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8a8a8a;
+}
+
+.account-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #1f2937;
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+.account-menu-item:hover,
+.account-menu-item:focus-visible {
+    background: rgba(0, 31, 63, 0.07);
+    outline: none;
+}
+.account-menu-icon {
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.account-menu-divider {
+    height: 1px;
+    margin: 6px 4px;
+    background: rgba(0, 0, 0, 0.1);
+}
+.account-menu-logout { color: #c50009; font-weight: 600; }
+.account-menu-logout:hover,
+.account-menu-logout:focus-visible { background: rgba(227, 0, 11, 0.08); }
+
+/* Ciemny motyw */
+[data-theme="dark"] .account-menu {
+    background: rgba(22, 33, 62, 0.98);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+[data-theme="dark"] .account-menu-email { color: #a0a0a0; border-bottom-color: rgba(255, 255, 255, 0.1); }
+[data-theme="dark"] .account-menu-label { color: #8a93a8; }
+[data-theme="dark"] .account-menu-item { color: #e8e8e8; }
+[data-theme="dark"] .account-menu-item:hover,
+[data-theme="dark"] .account-menu-item:focus-visible { background: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .account-menu-divider { background: rgba(255, 255, 255, 0.12); }
+[data-theme="dark"] .account-menu-logout { color: #ff6b6b; }
+
+/* Telefon: pozycje odrobinę wyższe (łatwiej trafić palcem) */
+@media (max-width: 768px) {
+    .account-menu { width: 260px; }
+    .account-menu-item { min-height: 42px; }
+}
