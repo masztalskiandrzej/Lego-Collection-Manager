@@ -76,9 +76,13 @@ const blImage = (num: string) => `https://img.bricklink.com/ItemImage/MN/0/${num
 async function fetchBrickLinkHtml(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, { headers: BL_HEADERS });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn("BrickLink HTTP", res.status, url);
+      return null;
+    }
     return await res.text();
-  } catch {
+  } catch (e) {
+    console.warn("BrickLink fetch failed", url, String(e));
     return null;
   }
 }
@@ -92,7 +96,10 @@ async function lookupBrickLinkMinifig(num: string) {
   if (!html) return null;
   const title = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || "";
   const m = title.match(/^([\s\S]*?)\s*:\s*Minifigure\s+(\S+)\s*\|/i);
-  if (!m) return null; // np. "BrickLink Page Not Found"
+  if (!m) {
+    console.warn("BrickLink: brak figurki", num, title.slice(0, 120));
+    return null; // np. "BrickLink Page Not Found"
+  }
   const year = (html.match(/id="yearReleasedSec"[^>]*>\s*(\d{4})/i) || [])[1];
   // Pierwsza kategoria w ścieżce katalogu (np. "Star Wars")
   const theme = (html.match(/catType=M&(?:amp;)?catString=\d+["'][^>]*>([^<]+)</i) || [])[1];
@@ -217,6 +224,7 @@ Deno.serve(async (req) => {
       if (fromBl) return json(fromBl);
       // Rebrickable szuka też po zewnętrznych numerach — próbujemy jako zapas.
       const search = await fetchJson(`${BASE}/minifigs/?search=${num}&page_size=5`);
+      console.warn("Rebrickable search", rawNum, search ? search.count : "error");
       const hit = search && Array.isArray(search.results) && search.results.length === 1
         ? search.results[0]
         : null;

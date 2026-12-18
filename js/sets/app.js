@@ -1555,23 +1555,34 @@ const App = {
     // ===== SET MINIFIGURES OFFER =====
 
     /**
-     * Po dodaniu zestawu: zapytaj Rebrickable o figurki w zestawie
+     * Po dodaniu zestawu: zapytaj BrickLink (zapas: Rebrickable) o figurki w zestawie
      * i zaproponuj dodanie wybranych do kolekcji minifigurek.
      * @param {Object} formData - dane właśnie zapisanego zestawu
      */
     async offerSetMinifigs(formData) {
         try {
-            const functionsInstance = window.getBackendFunctions();
-            if (!functionsInstance) return;
+            // Najpierw katalog BrickLink (oficjalne numery figurek, np. sw0196),
+            // a gdy nie odpowie — Rebrickable (numery fig-…) przez Supabase.
+            let minifigs = null;
+            try {
+                const res = await fetch('/api/bricklink/set-minifigs?set=' + encodeURIComponent(String(formData.setNumber || '').trim()));
+                if (res.ok) {
+                    const d = await res.json();
+                    if (d && Array.isArray(d.minifigs)) minifigs = d.minifigs;
+                }
+            } catch (e) { /* zapas niżej */ }
 
-            const lookup = functionsInstance.httpsCallable('lookupLegoItem');
-            const result = await lookup({
-                itemNumber: formData.setNumber,
-                itemType: 'set',
-                listMinifigs: true
-            });
-
-            const minifigs = (result.data && result.data.minifigs) || [];
+            if (!minifigs) {
+                const functionsInstance = window.getBackendFunctions();
+                if (!functionsInstance) return;
+                const lookup = functionsInstance.httpsCallable('lookupLegoItem');
+                const result = await lookup({
+                    itemNumber: formData.setNumber,
+                    itemType: 'set',
+                    listMinifigs: true
+                });
+                minifigs = (result.data && result.data.minifigs) || [];
+            }
             if (minifigs.length === 0) return; // zestaw bez figurek — cisza
 
             // Magazyn minifigurek (strona zestawów nie ma własnego Storage minifigs)
