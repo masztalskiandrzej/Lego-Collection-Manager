@@ -5,6 +5,7 @@
 // Zastępuje Firebase Cloud Function `lookupLegoItem` (te same parametry i odpowiedzi).
 //
 // Body: { itemNumber, itemType = 'set' | 'minifigure', listMinifigs?, themes? }
+//    albo { search: 'millennium falcon', itemType: 'set' } -> { results: [...] } (podpowiedzi po nazwie)
 // Wymaga zalogowanego użytkownika (verify_jwt = true).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -157,8 +158,9 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid JSON" }, 400);
   }
 
-  const { itemNumber, itemType = "set", listMinifigs = false, themes = false } = body;
-  if (!itemNumber && !themes) return json({ error: "itemNumber is required" }, 400);
+  const { itemNumber, itemType = "set", listMinifigs = false, themes = false, search = "" } = body;
+  const searchText = typeof search === "string" ? search.trim().slice(0, 80) : "";
+  if (!itemNumber && !themes && !searchText) return json({ error: "itemNumber is required" }, 400);
 
   const num = itemNumber ? encodeURIComponent(String(itemNumber).trim()) : "";
   const endpoint = itemType === "minifigure" ? "minifigs" : "sets";
@@ -192,6 +194,29 @@ Deno.serve(async (req) => {
   };
 
   try {
+    // Podpowiedzi po nazwie: zestawy Rebrickable pasujące do tekstu, najnowsze pierwsze.
+    if (searchText && itemType === "set") {
+      if (searchText.length < 2) return json({ results: [] });
+      const page = await fetchJson(
+        `${BASE}/sets/?search=${encodeURIComponent(searchText)}&page_size=30&ordering=-year`,
+      );
+      if (!page) return json(null);
+      const results = (page.results || [])
+        .filter((r: Json) => r && r.set_num)
+        .map((r: Json) => {
+          const setNum: string = r.set_num;
+          const [base, variant] = setNum.split("-");
+          return {
+            setNumber: variant && variant !== "1" ? setNum : base,
+            name: r.name || "",
+            year: r.year ? parseInt(r.year) : null,
+            pieceCount: r.num_parts ? parseInt(r.num_parts) : null,
+            imageUrl: r.set_img_url || null,
+          };
+        });
+      return json({ results, count: page.count || results.length });
+    }
+
     if (themes) {
       const map: Record<string, string> = {};
       let url: string | null = `${BASE}/themes/?page_size=1000`;

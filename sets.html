@@ -252,6 +252,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="stylesheet" href="css/pwa.css?v=1">
     <link rel="stylesheet" href="css/barcode-scan.css?v=4">
+    <link rel="stylesheet" href="css/name-search.css?v=1">
     <link rel="stylesheet" href="css/account-menu.css?v=1">
 </head>
 <body>
@@ -449,6 +450,7 @@
                 <div class="form-group">
                     <label for="itemName" data-i18n="form.name">Nazwa *</label>
                     <input type="text" id="itemName" required placeholder="np. Sokół Millennium" data-i18n-placeholder="form.nameSetPh">
+                    <small class="text-muted name-suggest-hint" data-i18n="nameSearch.hint">Wpisz nazwę zestawu (po angielsku), a podpowiemy pasujące zestawy</small>
                 </div>
 
                 <div class="form-group">
@@ -774,7 +776,7 @@
 
     <!-- Shared Modules (Regular Scripts - no ES6 modules) -->
     <script src="js/shared/supabase-config.js"></script>
-    <script src="js/shared/i18n.js?v=6"></script>
+    <script src="js/shared/i18n.js?v=7"></script>
     <script src="js/shared/pwa.js?v=1"></script>
     <script src="js/shared/currency.js"></script>
     <script src="js/shared/dialogs.js"></script>
@@ -802,8 +804,9 @@
     <!-- Application Scripts -->
     <script src="js/sets/data.js"></script>
     <script src="js/sets/storage.js"></script>
-    <script src="js/sets/ui.js"></script>
-    <script src="js/sets/app.js?v=2"></script>
+    <script src="js/sets/ui.js?v=2"></script>
+    <script src="js/sets/name-search.js?v=1"></script>
+    <script src="js/sets/app.js?v=3"></script>
 
     <!-- Hamburger Menu Script -->
     <script>
