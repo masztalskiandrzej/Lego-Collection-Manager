@@ -8,12 +8,13 @@
  * - /api/bricklink/* — dane figurek z katalogu BrickLink (numery sw0196 itp.), patrz bricklink.js.
  * - /api/recognize-set — zdjęcie pudełka -> możliwe zestawy (Brickognize), patrz recognize.js.
  *   Tylko dla zalogowanych: token Supabase sprawdzamy w /auth/v1/user.
+ * - /api/recognize-fig — zdjęcie figurki -> możliwe figurki (numer BrickLink), też tylko dla zalogowanych.
  * - scheduled() raz dziennie wysyła drobne zapytanie do Supabase, żeby darmowy
  *   projekt nie został wstrzymany po 7 dniach bez ruchu.
  */
 
 import { handleBrickLink } from './bricklink.js';
-import { handleRecognizeSet } from './recognize.js';
+import { handleRecognizeSet, handleRecognizeFig } from './recognize.js';
 
 const SUPABASE_URL = 'https://oscjielqlfgdhfugspzm.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TiUIqq3kZtcdRg2Kr65b5A_-kjFFkqA';
@@ -111,10 +112,12 @@ export default {
             return cached(request, ctx, 7 * 24 * 3600, () => handleBrickLink(url, json));
         }
 
-        if (url.pathname === '/api/recognize-set') {
+        if (url.pathname === '/api/recognize-set' || url.pathname === '/api/recognize-fig') {
             if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
             if (!(await isSignedIn(request))) return json({ error: 'unauthorized' }, 401);
-            return handleRecognizeSet(request, json);
+            return url.pathname === '/api/recognize-fig'
+                ? handleRecognizeFig(request, json)
+                : handleRecognizeSet(request, json);
         }
 
         return env.ASSETS.fetch(request);

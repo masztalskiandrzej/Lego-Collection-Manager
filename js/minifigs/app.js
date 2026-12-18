@@ -89,7 +89,12 @@ const App = {
     bindEvents() {
         // Add Item button
         document.getElementById('addItemBtn').addEventListener('click', () => {
-            UI.showModal();
+            // W aplikacji na telefon: wybór „Wpisz ręcznie” / „Zrób zdjęcie figurki” (js/shared/box-scan.js)
+            if (window.BoxScan && window.BoxScan.enabled()) {
+                window.BoxScan.chooser({ kind: 'fig', onResult: (r) => this.handleScanResult(r) });
+            } else {
+                UI.showModal();
+            }
         });
 
         // Przycisk konta otwiera menu (opcje kolekcji + Wyloguj): js/shared/account-menu.js
@@ -1265,6 +1270,22 @@ const App = {
     /**
      * Auto-Fill: wpisz numer -> pobierz i uzupełnij dane z Rebrickable.
      */
+    /**
+     * Wynik rozpoznawania ze zdjęcia: otwórz formularz, wpisz numer figurki
+     * i uzupełnij dane jak przyciskiem „Uzupełnij dane”. Zapis dopiero po „Zapisz”.
+     */
+    async handleScanResult(result) {
+        const r = result || {};
+        UI.showModal();
+        const numInput = document.getElementById('itemNumber');
+        if (r.figureNumber && numInput) {
+            numInput.value = r.figureNumber;
+            await this.handleAutoFillData();
+            return;
+        }
+        if (numInput) numInput.focus();
+    },
+
     async handleAutoFillData() {
         const numInput = document.getElementById('itemNumber');
         const num = numInput ? numInput.value.trim() : '';
