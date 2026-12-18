@@ -600,7 +600,9 @@ const App = {
 
                 // Zestaw dodany ze skanera: zapamiętaj kod -> numer na tym telefonie
                 if (this.pendingScanCode && formData.setNumber && window.BarcodeScan) {
-                    window.BarcodeScan.remember(this.pendingScanCode, formData.setNumber);
+                    // Numer bez zmian po wyszukaniu -> źródło z wyniku skanu; poprawiony ręcznie -> 'user'
+                    const same = this.pendingScanNumber && String(formData.setNumber).trim() === String(this.pendingScanNumber);
+                    window.BarcodeScan.remember(this.pendingScanCode, formData.setNumber, same ? this.pendingScanSource : 'user');
                 }
                 this.pendingScanCode = null;
                 UI.showNotification(t('msg.setAdded'), 'success');
@@ -1708,6 +1710,8 @@ const App = {
     async handleScanResult(result) {
         const r = result || {};
         this.pendingScanCode = r.code && /^\d{8,14}$/.test(r.code) ? r.code : null;
+        this.pendingScanNumber = r.setNumber || null;
+        this.pendingScanSource = r.source || 'user';
         UI.showModal();
         const numInput = document.getElementById('itemNumber');
 
