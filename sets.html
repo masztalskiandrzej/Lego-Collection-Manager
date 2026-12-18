@@ -17,7 +17,7 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://brickscollectionmanager.pl/images/og-image.png">
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=2">
     <!-- Dark Mode - Load before page render to prevent flicker -->
     <script>
         (function() {
@@ -242,7 +242,7 @@
         }
     </style>
     <!-- Wygląd na telefonach (musi być po stylach powyżej) -->
-    <link rel="stylesheet" href="css/mobile.css?v=1">
+    <link rel="stylesheet" href="css/mobile.css?v=2">
     <!-- Aplikacja na telefon (PWA) -->
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#001f3f">
@@ -283,11 +283,6 @@
                     <img src="images/minifig-icon.png" class="nav-dropdown-icon img" alt="">
                     <span data-i18n="nav.toMinifigs">Przejdź do minifigurek</span>
                     <span class="nav-dropdown-arrow">→</span>
-                </a>
-                <a href="https://www.lego.com" target="_blank" rel="noopener" class="nav-dropdown-item nav-dropdown-mobile-only">
-                    <span class="nav-dropdown-icon">🧱</span>
-                    <span>LEGO.com</span>
-                    <span class="nav-dropdown-arrow">↗</span>
                 </a>
             </nav>
             <div class="header-actions">
@@ -767,7 +762,7 @@
 
     <!-- Shared Modules (Regular Scripts - no ES6 modules) -->
     <script src="js/shared/supabase-config.js"></script>
-    <script src="js/shared/i18n.js"></script>
+    <script src="js/shared/i18n.js?v=2"></script>
     <script src="js/shared/pwa.js?v=1"></script>
     <script src="js/shared/currency.js"></script>
     <script src="js/shared/dialogs.js"></script>
@@ -836,18 +831,20 @@
 
             hamburgerBtn.addEventListener('click', toggleMenu);
 
-            // Close when clicking outside dropdown
+            // Dotknięcie poza otwartym menu tylko je zamyka — nie klika
+            // jednocześnie tego, co leży pod spodem (faza przechwytywania).
             document.addEventListener('click', (e) => {
                 if (!navDropdown.classList.contains('active')) return;
 
-                // Check if click was inside dropdown or hamburger button
                 const clickedInsideDropdown = navDropdown.contains(e.target);
                 const clickedHamburgerBtn = hamburgerBtn.contains(e.target);
 
                 if (!clickedInsideDropdown && !clickedHamburgerBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
                     closeMenu();
                 }
-            });
+            }, true);
 
             // Close menu on Escape key
             document.addEventListener('keydown', (e) => {

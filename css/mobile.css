@@ -6,11 +6,6 @@
  * i łatwy do trafienia palcem (min. ~40 px).
  * ===================================================================== */
 
-/* Na komputerze link do LEGO.com w menu nie jest potrzebny (jest w nagłówku) */
-.nav-dropdown-mobile-only {
-    display: none !important;
-}
-
 @media (max-width: 768px) {
     html,
     body {
@@ -99,13 +94,9 @@
         padding: 0 !important;
     }
 
-    /* LEGO.com przeniesiony do menu (☰) — w nagłówku brak miejsca */
+    /* LEGO.com tylko na komputerze — na telefonie go nie ma (ani w menu ☰) */
     .header-actions .btn-lego {
         display: none !important;
-    }
-
-    .nav-dropdown-mobile-only {
-        display: flex !important;
     }
 
     /* PL|EN i konto: prawy górny róg nagłówka */
@@ -476,6 +467,11 @@
     .modal-footer .btn {
         flex: 1 1 0;
         min-height: 44px;
+    }
+
+    /* Małe przyciski w formularzach (np. „💰 Sprawdź”) — wygodne do trafienia palcem */
+    .modal .btn-small {
+        min-height: 40px;
     }
 
     .input-with-button {
