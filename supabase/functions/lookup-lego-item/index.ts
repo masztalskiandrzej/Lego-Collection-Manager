@@ -144,6 +144,10 @@ async function listBrickLinkSetMinifigs(setNum: string) {
   return out.length ? out : null;
 }
 
+const isValidItemNumber = (v: unknown) =>
+  (typeof v === "string" || typeof v === "number") &&
+  /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,28}[A-Za-z0-9])?$/.test(String(v).trim());
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -161,6 +165,11 @@ Deno.serve(async (req) => {
   const { itemNumber, itemType = "set", listMinifigs = false, themes = false, search = "" } = body;
   const searchText = typeof search === "string" ? search.trim().slice(0, 80) : "";
   if (!itemNumber && !themes && !searchText) return json({ error: "itemNumber is required" }, 400);
+  if (itemType !== "set" && itemType !== "minifigure") return json({ error: "Invalid itemType" }, 400);
+  // Numer trafia do ścieżki adresu Rebrickable/BrickLink (z kluczem API), więc
+  // dopuszczamy tylko litery, cyfry i myślnik: 75192, 75192-1, sw0196, fig-001234.
+  // Bez kropek i ukośników nie da się „wyjść” do innego adresu API (np. ../).
+  if (itemNumber && !isValidItemNumber(itemNumber)) return json({ error: "Invalid itemNumber" }, 400);
 
   const num = itemNumber ? encodeURIComponent(String(itemNumber).trim()) : "";
   const endpoint = itemType === "minifigure" ? "minifigs" : "sets";
