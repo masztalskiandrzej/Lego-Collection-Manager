@@ -136,3 +136,68 @@ html.scan-open, html.scan-open body { overflow: hidden; }
     font-size: 0.9rem;
     cursor: pointer;
 }
+
+/* --- Zdjęcie pudełka (Brickognize) --- */
+.scan-actions { flex-wrap: wrap; }
+.scan-actions .scan-box {
+    flex: 1 0 100%;
+    background: var(--lego-yellow, #FFD500);
+    color: #000 !important;
+    font-weight: 700;
+    border: none;
+}
+
+.scan-view.scan-picks {
+    overflow-y: auto;
+    padding: 8px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #111;
+}
+.scan-picks-head {
+    margin: 4px 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+.scan-pick {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 72px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+.scan-pick:active { background: rgba(255, 213, 0, 0.25); }
+.scan-pick img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+.scan-pick-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+.scan-pick-text span {
+    font-size: 0.9rem;
+    opacity: 0.85;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.scan-pick-score {
+    font-size: 0.85rem;
+    color: #FFD500;
+    flex-shrink: 0;
+}
