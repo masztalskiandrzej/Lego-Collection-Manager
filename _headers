@@ -3,7 +3,6 @@
 # Aparat tylko dla naszej strony (skaner), reszta urządzeń wyłączona
 # Skąd strona może ładować skrypty, style i dane. Skrypty tylko z naszej domeny
 # (+ statystyki Cloudflare). Obrazki z katalogów (BrickLink, Rebrickable...) są z wielu adresów, stąd https:.
-# 'wasm-unsafe-eval' jest potrzebne czytnikowi kodów kreskowych (zxing-wasm).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -11,7 +10,7 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss://oscjielqlfgdhfugspzm.supabase.co; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; frame-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss://oscjielqlfgdhfugspzm.supabase.co; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; frame-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
 
 # Kod strony: krótki cache, żeby poprawki docierały do użytkowników szybko
 /js/*
@@ -30,6 +29,3 @@
   Content-Type: application/manifest+json; charset=utf-8
   Cache-Control: no-cache
 
-# Czytnik kodów kreskowych (biblioteka, wczytywana tylko przy skanowaniu)
-/js/vendor/barcode/*
-  Cache-Control: public, max-age=2592000

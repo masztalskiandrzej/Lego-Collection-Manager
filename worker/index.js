@@ -6,14 +6,13 @@
  *   dla których nie ma pliku.
  * - /api/rates      — kursy walut (USD -> PLN, EUR) z EBC (frankfurter), zapas: NBP.
  * - /api/bricklink/* — dane figurek z katalogu BrickLink (numery sw0196 itp.), patrz bricklink.js.
- * - /api/barcode   — kod kreskowy z pudełka -> numer zestawu (skaner w aplikacji), patrz barcode.js.
  * - /api/recognize-set — zdjęcie pudełka -> możliwe zestawy (Brickognize), patrz recognize.js.
+ *   Tylko dla zalogowanych: token Supabase sprawdzamy w /auth/v1/user.
  * - scheduled() raz dziennie wysyła drobne zapytanie do Supabase, żeby darmowy
  *   projekt nie został wstrzymany po 7 dniach bez ruchu.
  */
 
 import { handleBrickLink } from './bricklink.js';
-import { handleBarcode } from './barcode.js';
 import { handleRecognizeSet } from './recognize.js';
 
 const SUPABASE_URL = 'https://oscjielqlfgdhfugspzm.supabase.co';
@@ -30,6 +29,21 @@ function json(data, status = 200, maxAge = 0) {
             'Cache-Control': maxAge ? `public, max-age=${maxAge}` : 'no-store'
         }
     });
+}
+
+/** Czy zapytanie ma ważny token zalogowanego użytkownika Supabase. */
+async function isSignedIn(request) {
+    const auth = request.headers.get('Authorization') || '';
+    const m = auth.match(/^Bearer\s+([A-Za-z0-9._-]{20,4096})$/);
+    if (!m) return false;
+    try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+            headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${m[1]}` }
+        });
+        return res.ok;
+    } catch (e) {
+        return false;
+    }
 }
 
 /** Odpowiedź z cache Cloudflare albo świeżo wyliczona i zapisana. */
@@ -98,12 +112,9 @@ export default {
         }
 
         if (url.pathname === '/api/recognize-set') {
+            if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+            if (!(await isSignedIn(request))) return json({ error: 'unauthorized' }, 401);
             return handleRecognizeSet(request, json);
-        }
-
-        if (url.pathname === '/api/barcode') {
-            if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
-            return cached(request, ctx, 30 * 24 * 3600, () => handleBarcode(url, json));
         }
 
         return env.ASSETS.fetch(request);
