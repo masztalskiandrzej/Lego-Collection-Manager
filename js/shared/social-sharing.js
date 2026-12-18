@@ -178,7 +178,7 @@ const SocialSharing = {
                             font-size: 28px;
                             font-weight: 700;
                             color: ${themeColors.primary};
-                        ">${username}</div>
+                        ">${String(username == null ? '' : username).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</div>
                     </div>
                 </div>
 
@@ -312,7 +312,7 @@ const SocialSharing = {
 
         return new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+            script.src = 'js/vendor/html2canvas/html2canvas.min.js?v=1.4.1';
 
             script.onload = () => {
                 this.html2CanvasLibrary = window.html2canvas;

@@ -1652,16 +1652,18 @@ const App = {
             overlay.className = 'modal-overlay active';
             overlay.style.zIndex = '10050';
 
+            const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const safeImg = (u) => (/^https:\/\//i.test(String(u || '')) ? esc(u) : '');
             const rows = minifigs.map((fig, idx) => {
                 const owned = ownedNums.has((fig.figureNumber || '').toLowerCase());
                 return `
                     <label class="mf-item${owned ? ' mf-owned' : ''}">
                         <input type="checkbox" data-idx="${idx}" ${owned ? 'disabled' : 'checked'}>
-                        <img src="${fig.imageUrl || ''}" alt="" loading="lazy"
+                        <img src="${safeImg(fig.imageUrl)}" alt="" loading="lazy"
                              onerror="this.style.visibility='hidden'">
                         <span class="mf-item-info">
-                            <span class="mf-item-name">${fig.name || fig.figureNumber}</span>
-                            <span class="mf-item-meta">#${fig.figureNumber}${fig.quantity > 1 ? ' &times; ' + fig.quantity : ''}${owned ? ' — ' + t('mf.have') : ''}</span>
+                            <span class="mf-item-name">${esc(fig.name || fig.figureNumber)}</span>
+                            <span class="mf-item-meta">#${esc(fig.figureNumber)}${fig.quantity > 1 ? ' &times; ' + esc(fig.quantity) : ''}${owned ? ' — ' + t('mf.have') : ''}</span>
                         </span>
                     </label>`;
             }).join('');
@@ -1673,7 +1675,7 @@ const App = {
                         <button type="button" class="btn-close" data-act="skip">&times;</button>
                     </div>
                     <div class="modal-body">
-                        <p>${t('mf.desc', { set: formData.setNumber, n: minifigs.length })}</p>
+                        <p>${t('mf.desc', { set: esc(formData.setNumber), n: minifigs.length })}</p>
                         <label class="mf-selectall">
                             <input type="checkbox" id="mfSelectAll" checked>
                             ${t('mf.addAll')}

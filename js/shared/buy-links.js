@@ -125,6 +125,7 @@ window.BuyLinks = {
      * @returns {string} - HTML ze store buttons
      */
     generateStoreLinksHTML(item, collectionType) {
+        const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const stores = this.getStores(collectionType);
         const query = item ? this.generateSearchQuery(item, collectionType) : '';
 
@@ -133,8 +134,8 @@ window.BuyLinks = {
 
         if (item) {
             html += `<div class="buy-modal-header">
-                <h3>${t('buy.find')} ${item.name || item.title}</h3>
-                <p class="buy-search-query">${query}</p>
+                <h3>${t('buy.find')} ${esc(item.name || item.title || '')}</h3>
+                <p class="buy-search-query">${esc(query)}</p>
             </div>`;
         } else {
             html += `<div class="buy-modal-header">
@@ -149,7 +150,7 @@ window.BuyLinks = {
         stores.forEach(store => {
             const url = item ? store.buildUrl(query) : store.baseUrl;
             html += `
-                <a href="${url}"
+                <a href="${esc(url)}"
                    target="_blank"
                    rel="noopener noreferrer"
                    class="store-link-btn"

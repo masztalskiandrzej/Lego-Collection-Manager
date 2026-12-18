@@ -143,20 +143,20 @@ const UI = {
                </div>`;
 
         return `
-            <div class="item-card" data-id="${item.id}">
+            <div class="item-card" data-id="${this.escapeHtml(item.id)}">
                 <div class="card-header">
                     <span class="card-type set">${t('type.set')}</span>
-                    <span class="card-status ${item.status}">${t('status.' + item.status)}</span>
+                    <span class="card-status ${this.escapeHtml(item.status)}">${this.escapeHtml(t('status.' + item.status))}</span>
                 </div>
                 ${imageHtml}
                 <div class="card-body">
                     <div class="card-main-info">
                         <h3 class="card-name">${this.escapeHtml(item.name)}</h3>
                         ${number ? `<p class="card-number">${numberLabel}${this.escapeHtml(number)}</p>` : ''}
-                        <p class="card-info">${this.escapeHtml(item.theme)} ${item.year ? `&bull; ${item.year}` : ''}</p>
+                        <p class="card-info">${this.escapeHtml(item.theme)} ${item.year ? `&bull; ${this.escapeHtml(item.year)}` : ''}</p>
                         ${item.pieceCount ? `<p class="card-info">${t('card.pieces', { n: item.pieceCount.toLocaleString() })}</p>` : ''}
                         <p class="card-info"><strong>${price}</strong></p>
-                        ${mv > 0 ? `<p class="card-info"><strong>${Currency.format(mv)}</strong>${roi !== null ? ` <span class="roi-badge ${roi >= 0 ? 'roi-up' : 'roi-down'}">${roi >= 0 ? '&#9650; +' : '&#9660; '}${roi.toFixed(0)}%</span>` : ''}${item.setNumber ? ` <a class="card-be-link" href="https://www.brickeconomy.com/set/search?query=${item.setNumber}" target="_blank" rel="noopener" title="${t('card.be')}">&#8599;</a>` : ''}</p>` : ''}
+                        ${mv > 0 ? `<p class="card-info"><strong>${Currency.format(mv)}</strong>${roi !== null ? ` <span class="roi-badge ${roi >= 0 ? 'roi-up' : 'roi-down'}">${roi >= 0 ? '&#9650; +' : '&#9660; '}${roi.toFixed(0)}%</span>` : ''}${item.setNumber ? ` <a class="card-be-link" href="https://www.brickeconomy.com/set/search?query=${encodeURIComponent(item.setNumber)}" target="_blank" rel="noopener" title="${t('card.be')}">&#8599;</a>` : ''}</p>` : ''}
                     </div>
                     ${details.length > 0 ? `
                         <div class="card-details">
@@ -165,9 +165,9 @@ const UI = {
                     ` : ''}
                 </div>
                 <div class="card-actions">
-                    <button class="btn btn-secondary edit-btn" data-id="${item.id}">${t('common.edit')}</button>
-                    <button class="btn btn-buy-item buy-item-btn" data-id="${item.id}" title="${t('buy.itemTitle')}">${t('header.buy')}</button>
-                    <button class="btn btn-danger delete-btn" data-id="${item.id}">${t('common.delete')}</button>
+                    <button class="btn btn-secondary edit-btn" data-id="${this.escapeHtml(item.id)}">${t('common.edit')}</button>
+                    <button class="btn btn-buy-item buy-item-btn" data-id="${this.escapeHtml(item.id)}" title="${t('buy.itemTitle')}">${t('header.buy')}</button>
+                    <button class="btn btn-danger delete-btn" data-id="${this.escapeHtml(item.id)}">${t('common.delete')}</button>
                 </div>
             </div>
         `;
@@ -437,10 +437,11 @@ const UI = {
      * @returns {string}
      */
     escapeHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+        // Także cudzysłowy: wynik trafia też do atrybutów (src, alt, class)
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
     },
 
     /**
