@@ -272,7 +272,6 @@
                 <button class="btn btn-export-header" id="exportBtn" title="Eksport i udostępnianie" data-i18n-title="header.exportShare" onclick="showExportDialog()">
                     <span class="export-icon">📤</span>
                 </button>
-                <button class="btn btn-primary" id="addItemBtn" data-i18n="header.addSet">+ Dodaj zestaw</button>
                 <button class="btn btn-buy" id="buyBtn" data-i18n="header.buy">🛒 Kup</button>
                 <button class="btn btn-settings" id="settingsBtn" title="Ustawienia" data-i18n-title="header.settings">
                     <span class="settings-icon">⚙️</span>
@@ -339,8 +338,11 @@
             <section class="collection-area">
                 <!-- Search and Sort Bar -->
                 <div class="toolbar">
-                    <div class="search-box">
-                        <input type="text" id="searchInput" placeholder="Szukaj po nazwie, numerze zestawu lub notatkach..." data-i18n-placeholder="toolbar.searchSets">
+                    <div class="toolbar-search">
+                        <div class="search-box">
+                            <input type="text" id="searchInput" placeholder="Szukaj po nazwie, numerze zestawu lub notatkach..." data-i18n-placeholder="toolbar.searchSets">
+                        </div>
+                        <button class="btn btn-primary" id="addItemBtn" data-i18n="header.addSet">+ Dodaj zestaw</button>
                     </div>
                     <div class="toolbar-controls">
                         <div class="sort-control">

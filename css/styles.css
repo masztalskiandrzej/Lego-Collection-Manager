@@ -198,10 +198,23 @@ body {
     flex-wrap: wrap;
 }
 
+.toolbar-search {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex: 1;
+    min-width: 0;
+}
+
 .search-box {
     flex: 1;
     min-width: 200px;
     max-width: 400px;
+}
+
+.toolbar-search #addItemBtn {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .search-box input {
