@@ -234,6 +234,14 @@
     </style>
     <!-- Wygląd na telefonach (musi być po stylach powyżej) -->
     <link rel="stylesheet" href="css/mobile.css?v=1">
+    <!-- Aplikacja na telefon (PWA) -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#001f3f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Bricks">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="stylesheet" href="css/pwa.css?v=1">
 </head>
 <body>
     <div class="app-container">
@@ -278,6 +286,9 @@
                     <span class="export-icon">📤</span>
                 </button>
                 <button class="btn btn-buy" id="buyBtn" data-i18n="header.buy">🛒 Kup</button>
+                <button type="button" class="btn btn-settings btn-install-app" id="installAppBtn" data-pwa-install title="Pobierz na telefon" data-i18n-title="pwa.button">
+                    <span class="settings-icon" aria-hidden="true">📲</span><span class="pwa-label" data-i18n="pwa.buttonShort">Aplikacja</span>
+                </button>
                 <button class="btn btn-settings" id="settingsBtn" title="Ustawienia" data-i18n-title="header.settings">
                     <span class="settings-icon">⚙️</span>
                 </button>
@@ -745,6 +756,7 @@
     <!-- Shared Modules (Regular Scripts - no ES6 modules) -->
     <script src="js/shared/supabase-config.js"></script>
     <script src="js/shared/i18n.js"></script>
+    <script src="js/shared/pwa.js?v=1"></script>
     <script src="js/shared/currency.js"></script>
     <script src="js/shared/dialogs.js"></script>
     <script src="js/shared/lightbox.js"></script>
