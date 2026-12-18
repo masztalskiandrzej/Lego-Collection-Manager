@@ -157,6 +157,18 @@ const ExportImport = {
     },
 
     /**
+     * Wyłącza publiczny link (usuwa token z tabeli shares).
+     * Stary link i kod QR przestają działać; następne „Wygeneruj” tworzy nowy adres.
+     */
+    async disablePublicLink(collectionType = 'sets') {
+        const sb = window.getSupabase && window.getSupabase();
+        if (!sb) throw new Error('Supabase not initialized');
+        const type = collectionType === 'minifigs' ? 'minifigure' : 'set';
+        const { error } = await sb.from('shares').delete().eq('collection_type', type);
+        if (error) throw error;
+    },
+
+    /**
      * Import collection from JSON file
      * @param {File} file - JSON file to import
      * @param {Function} callback - Callback function(importedData)
