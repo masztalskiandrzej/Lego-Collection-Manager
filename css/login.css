@@ -334,6 +334,22 @@ html[data-theme="dark"] { background: #06162a; }
     transition: all 0.2s ease;
 }
 
+/* Telefon: linki tekstowe mają większe pole dotyku (bez zmiany wyglądu) */
+@media (pointer: coarse), (max-width: 768px) {
+    .link-btn {
+        position: relative;
+    }
+
+    .link-btn::after {
+        content: '';
+        position: absolute;
+        top: -12px;
+        bottom: -12px;
+        left: -8px;
+        right: -8px;
+    }
+}
+
 .link-btn:hover {
     text-decoration: underline;
     color: var(--primary-dark);

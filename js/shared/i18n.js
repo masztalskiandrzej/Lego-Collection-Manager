@@ -1013,7 +1013,10 @@
             '.lang-btn{border:none;background:transparent;color:#fff;padding:5px 9px;border-radius:7px;cursor:pointer;' +
             'opacity:.7;transition:opacity .15s}' +
             '.lang-btn:hover{opacity:1}' +
-            '.lang-btn.active{background:#fff;color:#111;opacity:1}';
+            '.lang-btn.active{background:#fff;color:#111;opacity:1}' +
+            // Telefon: większe (niewidoczne) pole dotyku PL/EN, bez zmiany wyglądu
+            '@media (pointer:coarse),(max-width:768px){.lang-btn{position:relative}' +
+            '.lang-btn::after{content:"";position:absolute;top:-9px;bottom:-9px;left:-1px;right:-1px}}';
         const style = document.createElement('style');
         style.id = 'i18n-style';
         style.textContent = css;
