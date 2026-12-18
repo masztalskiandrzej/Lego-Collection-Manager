@@ -1,0 +1,251 @@
+/* ===== Aplikacja na telefon (PWA): przyciski „Pobierz na telefon” i okienko z instrukcją ===== */
+
+/* W zainstalowanej aplikacji przyciski instalacji są zbędne */
+html.is-app [data-pwa-install],
+html.pwa-installed [data-pwa-install] {
+    display: none !important;
+}
+
+/* --- Strona główna: obok przycisku konta --- */
+.home-top-actions {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.home-top-actions .btn-user {
+    position: static !important;
+}
+.btn-install-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 42px;
+    padding: 0 14px;
+    background: rgba(255, 213, 0, 0.92);
+    color: #001f3f;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.btn-install-home:hover {
+    background: #FFD500;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.btn-install-home .pwa-short { display: none; }
+
+@media (max-width: 600px) {
+    .home-top-actions {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        gap: 8px;
+    }
+    .home-top-actions .btn-user {
+        max-width: calc(100vw - 230px);
+        min-width: 0;
+    }
+    .btn-install-home { height: 40px; padding: 0 12px; }
+    .btn-install-home:hover { transform: none; }
+    .btn-install-home .pwa-long { display: none; }
+    .btn-install-home .pwa-short { display: inline; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .home-top-actions { position: absolute; }
+}
+
+/* --- Nagłówek Zestawy / Minifigurki --- */
+.header-actions .btn-install-app {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.header-actions .btn-install-app:hover {
+    transform: translateY(-2px);
+}
+@media (max-width: 1100px) {
+    .header-actions .btn-install-app .pwa-label { display: none; }
+}
+@media (max-width: 768px) {
+    .header-actions .btn-install-app {
+        order: 3;
+        flex: 0 0 42px;
+        width: 42px;
+        padding: 0 !important;
+    }
+}
+
+/* --- Logowanie: pod formularzem --- */
+.btn-install-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+    margin: 18px auto 0;
+    padding: 12px 18px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+/* komputer: formularz jest po lewej (css/login.css), guzik równo pod nim */
+@media (min-width: 900px) and (min-aspect-ratio: 23/20) {
+    .btn-install-login { margin-left: 0; margin-right: 0; }
+}
+.btn-install-login:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.7);
+    transform: translateY(-1px);
+}
+
+/* --- Okienko z instrukcją --- */
+.pwa-sheet-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(3, 12, 26, 0.55);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.pwa-sheet-overlay.open { opacity: 1; }
+
+.pwa-sheet {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    background: #fff;
+    color: #1c2333;
+    border-radius: 18px;
+    padding: 22px 22px 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    transform: translateY(14px);
+    transition: transform 0.2s ease;
+}
+.pwa-sheet-overlay.open .pwa-sheet { transform: none; }
+
+/* Na telefonie: wysuwa się od dołu (iPhone: blisko przycisku Udostępnij) */
+@media (max-width: 600px) {
+    .pwa-sheet-overlay { align-items: flex-end; padding: 0; }
+    .pwa-sheet {
+        max-width: none;
+        border-radius: 20px 20px 0 0;
+        padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+        transform: translateY(100%);
+    }
+}
+
+.pwa-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.06);
+    color: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.pwa-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 36px 16px 0;
+}
+.pwa-app-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 13px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    flex-shrink: 0;
+}
+.pwa-head h2 { margin: 0; font-size: 1.2rem; }
+.pwa-sub { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.65; }
+.pwa-lead { margin: 0 0 10px; font-weight: 600; line-height: 1.45; }
+.pwa-steps { margin: 0 0 12px; padding-left: 1.4em; line-height: 1.55; }
+.pwa-steps li { margin: 6px 0; }
+.pwa-ico {
+    display: inline-block;
+    width: 1.25em;
+    height: 1.25em;
+    vertical-align: -0.28em;
+    color: #007aff;
+}
+.pwa-note { margin: 0; font-size: 0.85rem; line-height: 1.45; opacity: 0.7; }
+.pwa-arrow {
+    text-align: center;
+    font-size: 1.6rem;
+    color: #007aff;
+    margin-top: 8px;
+    animation: pwaBounce 1.2s ease-in-out infinite;
+}
+@keyframes pwaBounce { 50% { transform: translateY(6px); } }
+
+.pwa-qr {
+    width: 190px;
+    height: 190px;
+    margin: 6px auto 6px;
+    padding: 8px;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.pwa-qr svg { width: 100%; height: 100%; display: block; }
+.pwa-url { text-align: center; font-weight: 700; margin: 0 0 10px; letter-spacing: 0.02em; }
+.pwa-btn-secondary {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    padding: 11px 14px;
+    border: 2px solid #001f3f;
+    border-radius: 10px;
+    background: transparent;
+    color: #001f3f;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+.pwa-btn-secondary:hover { background: #001f3f; color: #FFD500; }
+
+[data-theme="dark"] .pwa-sheet { background: #16213a; color: #e8eaf0; }
+[data-theme="dark"] .pwa-close { background: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .pwa-ico,
+[data-theme="dark"] .pwa-arrow { color: #4da3ff; }
+[data-theme="dark"] .pwa-btn-secondary { border-color: #FFD500; color: #FFD500; }
+[data-theme="dark"] .pwa-btn-secondary:hover { background: #FFD500; color: #001f3f; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pwa-arrow { animation: none; }
+}

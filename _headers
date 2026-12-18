@@ -12,3 +12,10 @@
 # Obrazki rzadko się zmieniają
 /images/*
   Cache-Control: public, max-age=604800
+
+# Aplikacja na telefon (PWA): service worker zawsze świeży, manifest z poprawnym typem
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=3600

@@ -13,6 +13,14 @@
     <script>
         if (localStorage.getItem('darkMode') === 'true') document.documentElement.setAttribute('data-theme', 'dark');
     </script>
+    <!-- Aplikacja na telefon (PWA) -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#001f3f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Bricks">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="stylesheet" href="css/pwa.css?v=1">
 </head>
 <body>
     <!-- Tło: kręcąca się kostka z klocków (WebGL, js/shared/brick-hero.js); bez WebGL 2 zostaje gradient CSS -->
@@ -202,6 +210,12 @@
 
         </div>
 
+        <!-- Aplikacja na telefon (PWA) -->
+        <button type="button" class="btn-install-login" id="installAppBtn" data-pwa-install>
+            <span aria-hidden="true">📲</span>
+            <span data-i18n="pwa.buttonLogin">Pobierz aplikację na telefon</span>
+        </button>
+
         <!-- Footer -->
         <div class="login-footer">
             <p data-i18n="login.footer">🔒 Twoje dane są bezpieczne i zaszyfrowane</p>
@@ -220,6 +234,7 @@
     <!-- Shared Modules (Regular Scripts) -->
     <script src="js/shared/supabase-config.js"></script>
     <script src="js/shared/i18n.js"></script>
+    <script src="js/shared/pwa.js?v=1"></script>
     <script src="js/shared/dialogs.js"></script>
     <script src="js/shared/auth.js"></script>
     <script src="js/shared/brick-hero.js?v=3"></script>

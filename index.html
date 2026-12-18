@@ -9,6 +9,14 @@
     <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
     <link rel="stylesheet" href="css/home.css?v=4">
+    <!-- Aplikacja na telefon (PWA) -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#001f3f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Bricks">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="stylesheet" href="css/pwa.css?v=1">
 </head>
 <body>
     <!-- Language switch -->
@@ -18,10 +26,18 @@
     </div>
 
     <!-- User Button (Top Right) -->
-    <button class="btn btn-user" id="userBtn">
-        <span class="user-icon">👤</span>
-        <span class="user-name" id="userName">Ładowanie...</span>
-    </button>
+    <!-- Prawy górny róg: aplikacja na telefon + konto -->
+    <div class="home-top-actions">
+        <button type="button" class="btn-install-home" id="installAppBtn" data-pwa-install title="Pobierz na telefon" data-i18n-title="pwa.button">
+            <span aria-hidden="true">📲</span>
+            <span class="pwa-long" data-i18n="pwa.button">Pobierz na telefon</span>
+            <span class="pwa-short" data-i18n="pwa.buttonShort">Aplikacja</span>
+        </button>
+        <button class="btn btn-user" id="userBtn">
+            <span class="user-icon">👤</span>
+            <span class="user-name" id="userName">Ładowanie...</span>
+        </button>
+    </div>
 
     <!-- Hero: kostka z klocków LEGO (WebGL, js/shared/brick-hero.js) + kafle-klocki -->
     <section class="hero">
@@ -81,6 +97,7 @@
     <!-- Shared Modules (Regular Scripts - no ES6 modules) -->
     <script src="js/shared/supabase-config.js"></script>
     <script src="js/shared/i18n.js"></script>
+    <script src="js/shared/pwa.js?v=1"></script>
     <script src="js/shared/currency.js"></script>
     <script src="js/shared/dialogs.js"></script>
     <script src="js/shared/supabase-storage.js"></script>
