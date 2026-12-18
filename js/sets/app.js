@@ -101,8 +101,19 @@ const App = {
     bindEvents() {
         // Add Item button
         document.getElementById('addItemBtn').addEventListener('click', () => {
+            this.pendingScanCode = null;
             UI.showModal();
         });
+
+        // „Zeskanuj zestaw” — tylko w aplikacji na telefon
+        const scanBtn = document.getElementById('scanSetBtn');
+        if (scanBtn && window.BarcodeScan && window.BarcodeScan.enabled()) {
+            scanBtn.hidden = false;
+            document.documentElement.classList.add('scan-enabled');
+            scanBtn.addEventListener('click', () => {
+                window.BarcodeScan.open({ onResult: (r) => this.handleScanResult(r) });
+            });
+        }
 
         // User button - logout
         const userBtn = document.getElementById('userBtn');
@@ -599,6 +610,12 @@ const App = {
 
                 delete formData.id;
                 await Storage.addItem(formData);
+
+                // Zestaw dodany ze skanera: zapamiętaj kod -> numer na tym telefonie
+                if (this.pendingScanCode && formData.setNumber && window.BarcodeScan) {
+                    window.BarcodeScan.remember(this.pendingScanCode, formData.setNumber);
+                }
+                this.pendingScanCode = null;
                 UI.showNotification(t('msg.setAdded'), 'success');
 
                 // Zaproponuj dodanie figurek z tego zestawu (nowy, posiadany, z numerem)
@@ -1694,6 +1711,32 @@ const App = {
 
             document.body.appendChild(overlay);
         });
+    },
+
+    /**
+     * Wynik skanera kodu z pudełka: otwórz formularz, wpisz numer
+     * i uzupełnij dane jak przyciskiem „Uzupełnij dane”.
+     * Nic nie zapisuje się samo — użytkownik sprawdza dane i klika „Zapisz”.
+     */
+    async handleScanResult(result) {
+        const r = result || {};
+        this.pendingScanCode = r.code && /^\d{8,14}$/.test(r.code) ? r.code : null;
+        UI.showModal();
+        const numInput = document.getElementById('itemNumber');
+
+        if (r.setNumber) {
+            numInput.value = r.setNumber;
+            await this.handleAutoFillData();
+            return;
+        }
+
+        if (!r.manual) {
+            const msg = r.error
+                ? t('scan.lookupError', { code: r.code || '' })
+                : t('scan.notFound', { code: r.code || '' });
+            await Dialogs.alert(msg, { type: 'warning' });
+        }
+        if (numInput) numInput.focus();
     },
 
     // ===== AI VISION METHODS =====
