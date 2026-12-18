@@ -1221,7 +1221,8 @@ const App = {
      * Przycisk „Sprawdź”: okno z linkami do wyceny figurki na BrickEconomy
      * i BrickLink. Szukamy po NAZWIE figurki (np. „Hera Syndulla”), bo numery
      * typu fig-001234 z Rebrickable nie pasują do katalogów BrickEconomy
-     * i BrickLink. Gdy nazwy brak — po numerze.
+     * i BrickLink. Gdy nazwy brak — po numerze. Numer BrickLink (sw0196)
+     * otwiera od razu stronę figurki w BrickLink.
      * BrickEconomy nie ma badge'a dla figurek, a ich stron nie da się osadzić
      * w iframe — otwieramy je w nowej karcie.
      */
@@ -1240,7 +1241,11 @@ const App = {
         const enc = encodeURIComponent;
         const beUrl = 'https://www.brickeconomy.com/search?query=' + enc(query);
         // Wyszukiwarka katalogu BrickLink, zawężona do minifigurek
-        const blPriceUrl = 'https://www.bricklink.com/v2/search.page?q=' + enc(query) + '#T=M';
+        // Numer w formacie BrickLink (np. sw0196) prowadzi prosto na stronę figurki
+        const isBlNum = /^[a-z]{1,8}\d{2,5}[a-z]?$/i.test(num) && !/^fig/i.test(num);
+        const blPriceUrl = isBlNum
+            ? 'https://www.bricklink.com/v2/catalog/catalogitem.page?M=' + enc(num.toLowerCase()) + '#T=P'
+            : 'https://www.bricklink.com/v2/search.page?q=' + enc(query) + '#T=M';
         const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
         const overlay = document.createElement('div');
@@ -1307,6 +1312,8 @@ const App = {
                 if (el && value !== null && value !== undefined && value !== '') el.value = value;
             };
             set('itemName', data.name);
+            // Oficjalny numer z katalogu (np. sw0196) — ujednolica wielkość liter
+            set('itemNumber', data.figureNumber);
             set('itemTheme', data.themeName || data.theme || '');
             set('itemYear', data.year);
             // minifigurki nie mają pola liczby elementów

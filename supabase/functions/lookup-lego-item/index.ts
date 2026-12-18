@@ -1,5 +1,7 @@
 // Supabase Edge Function: lookup-lego-item
 // Proxy do Rebrickable API, żeby klucz REBRICKABLE_API_KEY nie trafiał do przeglądarki.
+// Figurki: najpierw katalog BrickLink (oficjalne numery typu sw0196), potem Rebrickable
+// (numery fig-XXXXXX). Lista figurek z zestawu też najpierw z BrickLink.
 // Zastępuje Firebase Cloud Function `lookupLegoItem` (te same parametry i odpowiedzi).
 //
 // Body: { itemNumber, itemType = 'set' | 'minifigure', listMinifigs?, themes? }
@@ -44,6 +46,94 @@ function mapRebrickableData(data: Json | null, itemType: string) {
     imageUrl: data.fig_img_url || data.set_img_url || null,
     figureNumber: (data.fig_num || data.set_num || "").replace(/-\d{1,2}$/, ""),
   };
+}
+
+
+const BL = "https://www.bricklink.com";
+const BL_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml",
+  "Accept-Language": "en-US,en;q=0.9",
+};
+
+function decodeHtml(s: string) {
+  return s
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(parseInt(d, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&nbsp;/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const blImage = (num: string) => `https://img.bricklink.com/ItemImage/MN/0/${num}.png`;
+
+async function fetchBrickLinkHtml(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, { headers: BL_HEADERS });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    return null;
+  }
+}
+
+// Numer figurki w formacie BrickLink, np. sw0196, col123, hp001, njo0001a.
+// Numery Rebrickable (fig-001234) idą prosto do Rebrickable.
+const isBrickLinkFigNum = (n: string) => /^[a-z]{1,8}\d{2,5}[a-z]?$/i.test(n) && !/^fig/i.test(n);
+
+async function lookupBrickLinkMinifig(num: string) {
+  const html = await fetchBrickLinkHtml(`${BL}/v2/catalog/catalogitem.page?M=${encodeURIComponent(num)}`);
+  if (!html) return null;
+  const title = (html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || "";
+  const m = title.match(/^([\s\S]*?)\s*:\s*Minifigure\s+(\S+)\s*\|/i);
+  if (!m) return null; // np. "BrickLink Page Not Found"
+  const year = (html.match(/id="yearReleasedSec"[^>]*>\s*(\d{4})/i) || [])[1];
+  // Pierwsza kategoria w ścieżce katalogu (np. "Star Wars")
+  const theme = (html.match(/catType=M&(?:amp;)?catString=\d+["'][^>]*>([^<]+)</i) || [])[1];
+  const figureNumber = decodeHtml(m[2]);
+  return {
+    name: decodeHtml(m[1]),
+    theme: theme ? decodeHtml(theme) : "",
+    themeName: theme ? decodeHtml(theme) : "",
+    year: year ? parseInt(year) : null,
+    imageUrl: blImage(figureNumber),
+    figureNumber,
+    source: "bricklink",
+  };
+}
+
+async function listBrickLinkSetMinifigs(setNum: string) {
+  const full = setNum.includes("-") ? setNum : `${setNum}-1`;
+  const html = await fetchBrickLinkHtml(
+    `${BL}/catalogItemInv.asp?S=${encodeURIComponent(full)}&viewItemType=M`,
+  );
+  if (!html) return null;
+  const rows = html.split(/<TR class="IV_/i).slice(1);
+  const out: Json[] = [];
+  for (const row of rows) {
+    const num = (row.match(/catalogitem\.page\?M=([A-Za-z0-9-]+)/i) || [])[1];
+    if (!num) continue;
+    const qty = (row.match(/<TD ALIGN="RIGHT">(?:&nbsp;|\s)*(\d+)/i) || [])[1];
+    const name = (row.match(/<TD><B>([\s\S]*?)<\/B>/i) || [])[1] || "";
+    const existing = out.find((f) => f.figureNumber === num);
+    if (existing) {
+      existing.quantity += qty ? parseInt(qty) : 1;
+      continue;
+    }
+    out.push({
+      figureNumber: num,
+      name: decodeHtml(name),
+      quantity: qty ? parseInt(qty) : 1,
+      imageUrl: blImage(num),
+    });
+  }
+  return out.length ? out : null;
 }
 
 Deno.serve(async (req) => {
@@ -110,6 +200,8 @@ Deno.serve(async (req) => {
     }
 
     if (listMinifigs && itemType === "set") {
+      const fromBl = await listBrickLinkSetMinifigs(String(itemNumber).trim());
+      if (fromBl) return json({ minifigs: fromBl, source: "bricklink" });
       let setNum = num;
       let minifigs = await fetchSetMinifigs(setNum);
       if ((!minifigs || minifigs.length === 0) && !setNum.includes("-")) {
@@ -117,6 +209,23 @@ Deno.serve(async (req) => {
         minifigs = await fetchSetMinifigs(setNum);
       }
       return json(minifigs === null ? null : { minifigs });
+    }
+
+    const rawNum = String(itemNumber).trim().toLowerCase();
+    if (itemType === "minifigure" && isBrickLinkFigNum(rawNum)) {
+      const fromBl = await lookupBrickLinkMinifig(rawNum);
+      if (fromBl) return json(fromBl);
+      // Rebrickable szuka też po zewnętrznych numerach — próbujemy jako zapas.
+      const search = await fetchJson(`${BASE}/minifigs/?search=${num}&page_size=5`);
+      const hit = search && Array.isArray(search.results) && search.results.length === 1
+        ? search.results[0]
+        : null;
+      if (hit) {
+        const mapped = mapRebrickableData(hit, itemType) as Json;
+        mapped.figureNumber = rawNum;
+        return json(mapped);
+      }
+      return json(null);
     }
 
     let data = await fetchJson(`${BASE}/${endpoint}/${num}/`);
