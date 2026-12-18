@@ -242,7 +242,7 @@
         }
     </style>
     <!-- Wygląd na telefonach (musi być po stylach powyżej) -->
-    <link rel="stylesheet" href="css/mobile.css?v=2">
+    <link rel="stylesheet" href="css/mobile.css?v=3">
     <!-- Aplikacja na telefon (PWA) -->
     <link rel="manifest" href="/manifest.webmanifest?v=2">
     <meta name="theme-color" content="#001f3f">
@@ -251,7 +251,8 @@
     <meta name="apple-mobile-web-app-title" content="Bricks">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="stylesheet" href="css/pwa.css?v=1">
-    <link rel="stylesheet" href="css/barcode-scan.css?v=1">
+    <link rel="stylesheet" href="css/barcode-scan.css?v=2">
+    <link rel="stylesheet" href="css/account-menu.css?v=1">
 </head>
 <body>
     <div class="app-container">
@@ -287,9 +288,6 @@
             </nav>
             <div class="header-actions">
                 <a href="https://www.lego.com" target="_blank" class="btn btn-lego" title="Odwiedź LEGO.com" data-i18n-title="nav.legoCom">🧱 LEGO.com</a>
-                <button class="btn btn-export-header" id="exportBtn" title="Eksport i udostępnianie" data-i18n-title="header.exportShare" onclick="showExportDialog()">
-                    <span class="export-icon">📤</span>
-                </button>
                 <button class="btn btn-buy" id="buyBtn" data-i18n="header.buy">🛒 Kup</button>
                 <button type="button" class="btn btn-settings btn-install-app" id="installAppBtn" data-pwa-install title="Pobierz na telefon" data-i18n-title="pwa.button">
                     <span class="settings-icon" aria-hidden="true">📲</span><span class="pwa-label" data-i18n="pwa.buttonShort">Aplikacja</span>
@@ -297,7 +295,7 @@
                 <button class="btn btn-settings" id="settingsBtn" title="Ustawienia" data-i18n-title="header.settings">
                     <span class="settings-icon">⚙️</span>
                 </button>
-                <button class="btn btn-user" id="userBtn">
+                <button class="btn btn-user" id="userBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">
                     <span class="user-icon">👤</span>
                     <span class="user-name" id="userName">Ładowanie...</span>
                 </button>
@@ -754,6 +752,22 @@
 
     <!-- Navigation Dropdown Overlay -->
     <div class="nav-dropdown-overlay" id="navDropdownOverlay"></div>
+    <!-- Menu konta (ikona ludzika): opcje kolekcji + wylogowanie. Obsługa: js/shared/account-menu.js -->
+    <div class="account-menu" id="accountMenu" role="menu" aria-hidden="true">
+        <div class="account-menu-email" id="accountMenuEmail"></div>
+        <div class="account-menu-label" data-i18n="account.collection">Kolekcja</div>
+        <button type="button" class="account-menu-item" role="menuitem" data-account-action="summary"><span class="account-menu-icon" aria-hidden="true">📊</span><span data-i18n="account.summary">Podsumowanie kolekcji</span></button>
+        <button type="button" class="account-menu-item" role="menuitem" data-account-click="generateCardBtn"><span class="account-menu-icon" aria-hidden="true">🎨</span><span data-i18n="account.card">Karta kolekcji (obraz)</span></button>
+        <div class="account-menu-label" data-i18n="account.data">Dane</div>
+        <button type="button" class="account-menu-item" role="menuitem" data-account-click="exportCSVBtn"><span class="account-menu-icon" aria-hidden="true">📄</span><span data-i18n="account.exportCsv">Eksport do CSV</span></button>
+        <button type="button" class="account-menu-item" role="menuitem" data-account-click="exportJSONBtn"><span class="account-menu-icon" aria-hidden="true">📦</span><span data-i18n="account.exportJson">Kopia zapasowa (JSON)</span></button>
+        <button type="button" class="account-menu-item" role="menuitem" data-account-click="importJSONBtn"><span class="account-menu-icon" aria-hidden="true">📥</span><span data-i18n="account.importJson">Import z pliku JSON</span></button>
+        <div class="account-menu-label" data-i18n="account.sharing">Udostępnianie</div>
+        <button type="button" class="account-menu-item" role="menuitem" data-account-click="publicLinkBtn"><span class="account-menu-icon" aria-hidden="true">🔗</span><span data-i18n="account.publicLink">Publiczny link</span></button>
+        <button type="button" class="account-menu-item" role="menuitem" data-account-click="generateQRBtn"><span class="account-menu-icon" aria-hidden="true">📱</span><span data-i18n="account.qr">Kod QR</span></button>
+        <div class="account-menu-divider"></div>
+        <button type="button" class="account-menu-item account-menu-logout" role="menuitem" data-account-action="logout"><span class="account-menu-icon" aria-hidden="true">🚪</span><span data-i18n="account.logout">Wyloguj</span></button>
+    </div>
 
     <!-- Scripts -->
 
@@ -762,7 +776,7 @@
 
     <!-- Shared Modules (Regular Scripts - no ES6 modules) -->
     <script src="js/shared/supabase-config.js"></script>
-    <script src="js/shared/i18n.js?v=2"></script>
+    <script src="js/shared/i18n.js?v=3"></script>
     <script src="js/shared/pwa.js?v=1"></script>
     <script src="js/shared/currency.js"></script>
     <script src="js/shared/dialogs.js"></script>
@@ -776,6 +790,7 @@
     <script src="js/shared/ai-vision.js"></script>
     <script src="js/shared/barcode-scan.js?v=1"></script>
     <script src="js/shared/mobile.js"></script>
+    <script src="js/shared/account-menu.js?v=1"></script>
 
     <!-- Initialize modules after all loaded -->
     <script>

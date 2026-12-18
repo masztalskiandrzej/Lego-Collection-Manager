@@ -15,7 +15,8 @@
 
     /* ---------- Nagłówek: 2 rzędy, wszystko w kadrze ----------
        Rząd 1: [menu] [ikona] [TYTUŁ ........] [PL|EN] [konto]
-       Rząd 2: [Kup ...........] [eksport] [ustawienia]   */
+       Rząd 2 (do prawej): [Kup] [aplikacja] [ustawienia]
+       Eksport/import/QR są w menu konta (css/account-menu.css). */
     .header {
         height: auto !important;
         min-height: 0;
@@ -79,15 +80,18 @@
         transform: none !important;
     }
 
+    /* „Kup” — mniejszy, nie rozciągnięty na całą szerokość */
     .header-actions #buyBtn {
         order: 2;
-        flex: 1 1 auto;
+        flex: 0 0 auto;
+        margin-left: auto;
+        min-height: 40px;
+        padding: 6px 16px !important;
+        font-size: 0.85rem !important;
     }
 
-    .header-actions #exportBtn { order: 3; }
     .header-actions #settingsBtn { order: 4; }
 
-    .header-actions #exportBtn,
     .header-actions #settingsBtn {
         flex: 0 0 42px;
         width: 42px;
