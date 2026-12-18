@@ -457,7 +457,9 @@ const SocialSharing = {
                 'font-size:.85rem;font-family:inherit;background:#f6f8fa;color:#222;margin:0 0 8px}',
                 '[data-theme="dark"] .share-link{background:#141922;border-color:#2f3747;color:#e8eaf0}',
                 '.share-note{font-size:.8rem;color:#666;margin:0 0 16px;line-height:1.45}',
-                '[data-theme="dark"] .share-note{color:#9aa3b2}'
+                '[data-theme="dark"] .share-note{color:#9aa3b2}',
+                '.dlg-btn.share-off{color:#d32f2f}',
+                '[data-theme="dark"] .dlg-btn.share-off{color:#ff6b6b}'
             ].join('');
             document.head.appendChild(st);
         }
@@ -501,6 +503,21 @@ const SocialSharing = {
         const onKey = (e) => { if (e.key === 'Escape') close(); };
 
         addBtn(t('common.close'), 'dlg-btn-cancel', close);
+        const offBtn = addBtn(t('share.disable'), 'dlg-btn-cancel share-off', async () => {
+            const ok = await Dialogs.confirm(t('share.disableConfirm'), {
+                danger: true, confirmLabel: t('share.disable')
+            });
+            if (!ok) return;
+            offBtn.disabled = true;
+            try {
+                await window.ExportImport.disablePublicLink(collectionType);
+                close();
+                Dialogs.alert(t('share.disabled'), { type: 'success' });
+            } catch (error) {
+                offBtn.disabled = false;
+                Dialogs.alert(t('share.disableErr') + (error && error.message ? error.message : error), { type: 'error' });
+            }
+        });
         if (qrDataUrl) {
             addBtn(t('share.downloadQr'), 'dlg-btn-cancel', () => {
                 const a = document.createElement('a');
