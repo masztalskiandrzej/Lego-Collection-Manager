@@ -161,6 +161,7 @@
 
     window.Dialogs = {
         alert: alertBox,
-        confirm: confirmBox
+        confirm: confirmBox,
+        injectStyle: injectStyle // style .dlg-* dla innych okien (np. udostępnianie)
     };
 })();

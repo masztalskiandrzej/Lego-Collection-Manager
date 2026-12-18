@@ -74,33 +74,34 @@ const SocialSharing = {
      */
     async generateQRCode(url, options = {}) {
         try {
+            const size = options.width || 600;
+            const margin = options.margin !== undefined ? options.margin : 4; // w modułach
 
-            const defaultOptions = {
-                width: 300,
-                height: 300,
-                color: {
-                    dark: '#000000',
-                    light: '#FFFFFF'
-                },
-                margin: 2
-            };
-
-            const qrOptions = { ...defaultOptions, ...options };
-
-            // Load QR Code library dynamically
             await this.loadQRCodeLibrary();
 
-            // Generate QR code
-            const qrCode = this.qrCodeLibrary.createElement(url, qrOptions);
-            const qrCanvas = qrCode.querySelector('canvas');
+            const qr = this.qrCodeLibrary(0, 'M');
+            qr.addData(url);
+            qr.make();
 
-            if (!qrCanvas) {
-                throw new Error(t('share.qrCanvasErr'));
+            const count = qr.getModuleCount();
+            const cell = Math.max(1, Math.floor(size / (count + margin * 2)));
+            const dim = cell * (count + margin * 2);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = dim;
+            canvas.height = dim;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, dim, dim);
+            ctx.fillStyle = '#000000';
+            for (let r = 0; r < count; r++) {
+                for (let c = 0; c < count; c++) {
+                    if (qr.isDark(r, c)) {
+                        ctx.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
+                    }
+                }
             }
-
-            const qrDataUrl = qrCanvas.toDataURL('image/png');
-
-            return qrDataUrl;
+            return canvas.toDataURL('image/png');
 
         } catch (error) {
             throw new Error(t('share.qrErr') + error.message);
@@ -333,14 +334,19 @@ const SocialSharing = {
         if (this.qrCodeLibrary) {
             return; // Already loaded
         }
+        if (typeof window.qrcode === 'function') {
+            this.qrCodeLibrary = window.qrcode;
+            return;
+        }
 
+        // Biblioteka leży w repo (js/vendor), bez zależności od zewnętrznego CDN
         return new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
+            script.src = 'js/vendor/qrcode-generator.js';
 
             script.onload = () => {
-                this.qrCodeLibrary = window.QRCode;
-                resolve();
+                this.qrCodeLibrary = window.qrcode;
+                this.qrCodeLibrary ? resolve() : reject(new Error(t('share.qrLibErr')));
             };
 
             script.onerror = () => {
@@ -418,6 +424,108 @@ const SocialSharing = {
             value: (window.Currency ? window.Currency.format((data.totalValue || 0), { decimals: 0 }) : '$' + Math.round((data.totalValue || 0))),
             themes: data.themes?.length || 0
         });
+    },
+
+    /**
+     * Okno „Udostępnij kolekcję”: publiczny link (kopiuj / otwórz) i opcjonalnie kod QR.
+     * Używane przez przyciski „Wygeneruj publiczny link” i „Wygeneruj kod QR”.
+     * @param {string} collectionType - 'sets' or 'minifigs'
+     * @param {{qr?: boolean}} opts
+     */
+    async showShareDialog(collectionType = 'sets', opts = {}) {
+        if (!window.Auth || !window.Auth.getUserId()) {
+            Dialogs.alert(t('msg.loginRequiredPublic'), { type: 'warning' });
+            return;
+        }
+
+        let link, qrDataUrl = null;
+        try {
+            link = await window.ExportImport.generatePublicLink(collectionType);
+            if (opts.qr) qrDataUrl = await this.generateQRCode(link);
+        } catch (error) {
+            const prefix = opts.qr ? t('msg.qrErr') : t('msg.publicLinkErr');
+            Dialogs.alert(prefix + (error && error.message ? error.message : error), { type: 'error' });
+            return;
+        }
+
+        if (!document.getElementById('share-dlg-style')) {
+            const st = document.createElement('style');
+            st.id = 'share-dlg-style';
+            st.textContent = [
+                '.share-qr{display:block;width:220px;height:220px;margin:0 auto 14px;border-radius:8px;image-rendering:pixelated}',
+                '.share-link{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d5dae1;border-radius:10px;',
+                'font-size:.85rem;font-family:inherit;background:#f6f8fa;color:#222;margin:0 0 8px}',
+                '[data-theme="dark"] .share-link{background:#141922;border-color:#2f3747;color:#e8eaf0}',
+                '.share-note{font-size:.8rem;color:#666;margin:0 0 16px;line-height:1.45}',
+                '[data-theme="dark"] .share-note{color:#9aa3b2}'
+            ].join('');
+            document.head.appendChild(st);
+        }
+
+        // Klasy .dlg-* pochodzą z js/shared/dialogs.js
+        if (window.Dialogs && Dialogs.injectStyle) Dialogs.injectStyle();
+
+        const overlay = document.createElement('div');
+        overlay.className = 'dlg-overlay';
+        overlay.innerHTML =
+            '<div class="dlg-card" role="dialog" aria-modal="true">' +
+            '<div class="dlg-title"><span class="dlg-title-icon">' + (opts.qr ? '📱' : '🔗') + '</span>' +
+            '<span class="dlg-title-text"></span></div>' +
+            (qrDataUrl ? '<img class="share-qr" alt="QR">' : '') +
+            '<input class="share-link" type="text" readonly>' +
+            '<p class="share-note"></p>' +
+            '<div class="dlg-actions"></div></div>';
+        overlay.querySelector('.dlg-title-text').textContent = t('share.dlgTitle');
+        if (qrDataUrl) overlay.querySelector('.share-qr').src = qrDataUrl;
+        const input = overlay.querySelector('.share-link');
+        input.value = link;
+        input.addEventListener('focus', () => input.select());
+        overlay.querySelector('.share-note').textContent = t('share.dlgNote');
+
+        const actions = overlay.querySelector('.dlg-actions');
+        const addBtn = (label, cls, fn) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'dlg-btn ' + cls;
+            b.textContent = label;
+            b.addEventListener('click', fn);
+            actions.appendChild(b);
+            return b;
+        };
+
+        const close = () => {
+            overlay.classList.remove('dlg-open');
+            document.removeEventListener('keydown', onKey);
+            setTimeout(() => overlay.remove(), 200);
+        };
+        const onKey = (e) => { if (e.key === 'Escape') close(); };
+
+        addBtn(t('common.close'), 'dlg-btn-cancel', close);
+        if (qrDataUrl) {
+            addBtn(t('share.downloadQr'), 'dlg-btn-cancel', () => {
+                const a = document.createElement('a');
+                a.href = qrDataUrl;
+                a.download = collectionType === 'minifigs' ? 'kod-qr-figurki.png' : 'kod-qr-zestawy.png';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            });
+        }
+        const copyBtn = addBtn(t('share.copyLink'), 'dlg-btn-ok', async () => {
+            try {
+                await navigator.clipboard.writeText(link);
+            } catch (e) {
+                input.focus();
+                input.select();
+                try { document.execCommand('copy'); } catch (e2) { /* zostaje zaznaczony tekst */ }
+            }
+            copyBtn.textContent = t('share.copied');
+        });
+
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(overlay);
+        requestAnimationFrame(() => overlay.classList.add('dlg-open'));
     }
 };
 

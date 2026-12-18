@@ -1652,20 +1652,8 @@ const App = {
         // Public Link
         const publicLinkBtn = document.getElementById('publicLinkBtn');
         if (publicLinkBtn && !publicLinkBtn.dataset.bound) {
-            publicLinkBtn.addEventListener('click', async () => {
-                try {
-                    const userId = window.Auth.getUserId();
-                    if (!userId) {
-                        UI.showNotification(t('msg.loginRequiredPublic'), 'error');
-                        return;
-                    }
-
-                    const publicLink = window.ExportImport.generatePublicLink(userId, 'minifigs');
-                    navigator.clipboard.writeText(publicLink);
-                    UI.showNotification(t('msg.publicLinkCopied'), 'success');
-                } catch (error) {
-                    UI.showNotification(t('msg.publicLinkErr') + error.message, 'error');
-                }
+            publicLinkBtn.addEventListener('click', () => {
+                window.SocialSharing.showShareDialog('minifigs');
             });
             publicLinkBtn.dataset.bound = 'true';
         }
@@ -1711,24 +1699,7 @@ const App = {
      * Generate QR Code
      */
     async generateQRCode() {
-        try {
-            if (!window.SocialSharing) {
-                throw new Error(t('msg.socialMissing'));
-            }
-
-            const collectionUrl = window.location.href;
-            const qrDataUrl = await window.SocialSharing.generateQRCode(collectionUrl);
-
-            // Download QR code
-            const link = document.createElement('a');
-            link.href = qrDataUrl;
-            link.download = 'collection-qr-code.png';
-            link.click();
-
-            UI.showNotification(t('msg.qrDownloaded'), 'success');
-        } catch (error) {
-            throw error;
-        }
+        await window.SocialSharing.showShareDialog('minifigs', { qr: true });
     },
 
     /**

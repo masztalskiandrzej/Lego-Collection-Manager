@@ -132,41 +132,28 @@ const ExportImport = {
     },
 
     /**
-     * Generate a public, shareable link for the collection
-     * @param {string} userId - User's Firebase UID
+     * Publiczny link do kolekcji (tylko do odczytu, bez cen, lokalizacji i notatek).
+     * Token jest zapisany w tabeli public.shares w Supabase; jeden na typ kolekcji,
+     * więc kolejne kliknięcia zwracają ten sam link.
      * @param {string} collectionType - 'sets' or 'minifigs'
-     * @param {Object} options - Display options for public view
-     * @returns {string} - Public URL
+     * @returns {Promise<string>} - Public URL
      */
-    generatePublicLink(userId, collectionType = 'sets', options = {}) {
-        try {
+    async generatePublicLink(collectionType = 'sets') {
+        const sb = window.getSupabase && window.getSupabase();
+        if (!sb) throw new Error('Supabase not initialized');
+        const type = collectionType === 'minifigs' ? 'minifigure' : 'set';
 
-            // Default display options
-            const defaultOptions = {
-                showPrices: false,      // Hide prices by default
-                showLocation: false,    // Hide location by default
-                showNotes: false,       // Hide notes by default
-                theme: 'light',          // Default theme
-                gridView: true          // Default to grid view
-            };
+        let { data, error } = await sb.from('shares')
+            .select('token').eq('collection_type', type).maybeSingle();
+        if (error) throw error;
 
-            const displayOptions = { ...defaultOptions, ...options };
-
-            // Create a unique token for this share
-            const shareToken = this.generateShareToken(userId, collectionType);
-
-            // Construct public URL
-            const baseUrl = window.location.origin;
-            const publicUrl = `${baseUrl}/public.html?token=${shareToken}&type=${collectionType}`;
-
-            // Store share configuration (in a real app, this would go to Firestore)
-            this.storeShareConfig(shareToken, userId, collectionType, displayOptions);
-
-            return publicUrl;
-
-        } catch (error) {
-            throw error;
+        if (!data) {
+            ({ data, error } = await sb.from('shares')
+                .insert({ collection_type: type }).select('token').single());
+            if (error) throw error;
         }
+
+        return `${window.location.origin}/public.html?t=${encodeURIComponent(data.token)}`;
     },
 
     /**
@@ -259,46 +246,6 @@ const ExportImport = {
         }
 
         return stringValue;
-    },
-
-    /**
-     * Generate a unique share token
-     * @param {string} userId - User's ID
-     * @param {string} collectionType - Collection type
-     * @returns {string} - Unique token
-     */
-    generateShareToken(userId, collectionType) {
-        const timestamp = Date.now();
-        const random = Math.random().toString(36).substring(2, 8);
-        return `${userId.substring(0, 8)}-${collectionType}-${timestamp}-${random}`;
-    },
-
-    /**
-     * Store share configuration (localStorage for now)
-     * In production, this would go to Firestore
-     * @param {string} token - Share token
-     * @param {string} userId - User ID
-     * @param {string} collectionType - Collection type
-     * @param {Object} options - Display options
-     */
-    storeShareConfig(token, userId, collectionType, options) {
-        try {
-            const shareConfig = {
-                token,
-                userId,
-                collectionType,
-                options,
-                createdAt: new Date().toISOString(),
-                expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() // 30 days
-            };
-
-            // Get existing shares
-            const shares = JSON.parse(localStorage.getItem('publicShares') || '{}');
-            shares[token] = shareConfig;
-            localStorage.setItem('publicShares', JSON.stringify(shares));
-
-        } catch (error) {
-        }
     },
 
     /**
