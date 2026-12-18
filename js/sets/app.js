@@ -99,12 +99,11 @@ const App = {
      * Bind all event listeners
      */
     bindEvents() {
-        // „+ Dodaj zestaw”: w aplikacji na telefon trzy opcje (wpisz ręcznie / zeskanuj pudełko /
-        // zeskanuj kod kreskowy, js/shared/barcode-scan.js), w przeglądarce od razu formularz.
+        // „+ Dodaj zestaw”: w aplikacji na telefon dwie opcje (wpisz ręcznie / zdjęcie zestawu lub
+        // pudełka, js/shared/box-scan.js), w przeglądarce od razu formularz.
         document.getElementById('addItemBtn').addEventListener('click', () => {
-            this.pendingScanCode = null;
-            if (window.BarcodeScan && window.BarcodeScan.enabled()) {
-                window.BarcodeScan.chooser({ onResult: (r) => this.handleScanResult(r) });
+            if (window.BoxScan && window.BoxScan.enabled()) {
+                window.BoxScan.chooser({ onResult: (r) => this.handleScanResult(r) });
             } else {
                 UI.showModal();
             }
@@ -604,13 +603,6 @@ const App = {
                 delete formData.id;
                 await Storage.addItem(formData);
 
-                // Zestaw dodany ze skanera: zapamiętaj kod -> numer na tym telefonie
-                if (this.pendingScanCode && formData.setNumber && window.BarcodeScan) {
-                    // Numer bez zmian po wyszukaniu -> źródło z wyniku skanu; poprawiony ręcznie -> 'user'
-                    const same = this.pendingScanNumber && String(formData.setNumber).trim() === String(this.pendingScanNumber);
-                    window.BarcodeScan.remember(this.pendingScanCode, formData.setNumber, same ? this.pendingScanSource : 'user');
-                }
-                this.pendingScanCode = null;
                 UI.showNotification(t('msg.setAdded'), 'success');
 
                 // Zaproponuj dodanie figurek z tego zestawu (nowy, posiadany, z numerem)
@@ -1711,29 +1703,18 @@ const App = {
     },
 
     /**
-     * Wynik skanera kodu z pudełka: otwórz formularz, wpisz numer
+     * Wynik rozpoznawania ze zdjęcia: otwórz formularz, wpisz numer
      * i uzupełnij dane jak przyciskiem „Uzupełnij dane”.
      * Nic nie zapisuje się samo — użytkownik sprawdza dane i klika „Zapisz”.
      */
     async handleScanResult(result) {
         const r = result || {};
-        this.pendingScanCode = r.code && /^\d{8,14}$/.test(r.code) ? r.code : null;
-        this.pendingScanNumber = r.setNumber || null;
-        this.pendingScanSource = r.source || 'user';
         UI.showModal();
         const numInput = document.getElementById('itemNumber');
-
         if (r.setNumber) {
             numInput.value = r.setNumber;
             await this.handleAutoFillData();
             return;
-        }
-
-        if (!r.manual) {
-            const msg = r.error
-                ? t('scan.lookupError', { code: r.code || '' })
-                : t('scan.notFound', { code: r.code || '' });
-            await Dialogs.alert(msg, { type: 'warning' });
         }
         if (numInput) numInput.focus();
     },
