@@ -234,6 +234,12 @@ async function handleRegister() {
     const password = document.getElementById('registerPassword').value;
     const confirmPassword = document.getElementById('registerPasswordConfirm').value;
 
+    const weak = window.Auth.passwordMessage(password);
+    if (weak) {
+        showNotification(weak, 'error');
+        return;
+    }
+
     if (password !== confirmPassword) {
         showNotification(t('auth.passwordsNoMatch'), 'error');
         return;
@@ -322,6 +328,11 @@ async function handleNewPassword() {
     }
     const password = document.getElementById('newPassword').value;
     const confirm = document.getElementById('newPasswordConfirm').value;
+    const weak = window.Auth.passwordMessage(password);
+    if (weak) {
+        showNotification(weak, 'error');
+        return;
+    }
     if (password !== confirm) {
         showNotification(t('auth.passwordsNoMatch'), 'error');
         return;

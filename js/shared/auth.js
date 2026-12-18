@@ -87,9 +87,41 @@ const Auth = {
     },
 
     /**
+     * Wymagania hasła (takie same jak w Supabase: Authentication -> Email):
+     * min. 8 znaków, mała i wielka litera, cyfra i znak specjalny.
+     * Zwraca listę kluczy niespełnionych zasad (pusta = hasło OK).
+     */
+    PASSWORD_MIN: 8,
+    passwordProblems(password) {
+        const p = String(password || '');
+        const out = [];
+        if (p.length < this.PASSWORD_MIN) out.push('length');
+        if (!/[a-z]/.test(p)) out.push('lower');
+        if (!/[A-Z]/.test(p)) out.push('upper');
+        if (!/[0-9]/.test(p)) out.push('digit');
+        if (!/[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,./`~]/.test(p)) out.push('symbol');
+        return out;
+    },
+
+    /** Komunikat dla użytkownika o niespełnionych zasadach hasła albo null. */
+    passwordMessage(password) {
+        const bad = this.passwordProblems(password);
+        if (!bad.length) return null;
+        const tt = (k, f) => (window.I18N && window.I18N.t(k) !== k ? window.I18N.t(k) : f);
+        const names = {
+            length: tt('pw.length', 'co najmniej 8 znaków'),
+            lower: tt('pw.lower', 'małą literę'),
+            upper: tt('pw.upper', 'wielką literę'),
+            digit: tt('pw.digit', 'cyfrę'),
+            symbol: tt('pw.symbol', 'znak specjalny, np. ! ? # @')
+        };
+        return tt('pw.needs', 'Hasło musi mieć:') + ' ' + bad.map((k) => names[k]).join(', ') + '.';
+    },
+
+    /**
      * Zarejestruj nowego użytkownika
      * @param {string} email
-     * @param {string} password - min. 6 znaków
+     * @param {string} password - patrz passwordProblems()
      */
     async register(email, password) {
         const { data, error } = await this._sb.auth.signUp({
@@ -267,7 +299,7 @@ const Auth = {
             email_exists: 'Ten email jest już zarejestrowany.',
             email_address_invalid: 'Nieprawidłowy adres email.',
             validation_failed: 'Nieprawidłowy adres email lub hasło.',
-            weak_password: 'Hasło jest za słabe (minimum 6 znaków).',
+            weak_password: 'Hasło jest za słabe: min. 8 znaków, mała i wielka litera, cyfra i znak specjalny.',
             user_banned: 'To konto zostało wyłączone.',
             invalid_credentials: 'Nieprawidłowy email lub hasło.',
             over_email_send_rate_limit: 'Wysłano za dużo maili. Spróbuj ponownie za kilka minut.',
