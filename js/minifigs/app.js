@@ -237,6 +237,14 @@ const App = {
         }
 
         // Auto-Fill data button
+        // Wartość rynkowa: tylko podgląd na BrickEconomy / BrickLink (bez wpisywania)
+        const bePreviewBtn = document.getElementById('bePreviewBtn');
+        if (bePreviewBtn) {
+            bePreviewBtn.addEventListener('click', () => {
+                this.showBePreview();
+            });
+        }
+
         const autoFillDataBtn = document.getElementById('autoFillDataBtn');
         if (autoFillDataBtn) {
             autoFillDataBtn.addEventListener('click', () => {
@@ -1212,6 +1220,51 @@ const App = {
     /**
      * Auto-Fill: wpisz numer -> pobierz i uzupełnij dane z Rebrickable.
      */
+    /**
+     * Przycisk „Sprawdź”: okno z linkami do wyceny figurki na BrickEconomy
+     * i w przewodniku cen BrickLink. BrickEconomy nie ma badge'a dla figurek,
+     * a ich stron nie da się osadzić w iframe — otwieramy je w nowej karcie.
+     */
+    showBePreview() {
+        const numInput = document.getElementById('itemNumber');
+        const num = numInput ? numInput.value.trim() : '';
+        if (!num) {
+            Dialogs.alert(t('msg.enterNumberShortMinifig'), { type: 'warning' });
+            if (numInput) numInput.focus();
+            return;
+        }
+
+        const enc = encodeURIComponent;
+        const beUrl = 'https://www.brickeconomy.com/search?query=' + enc(num);
+        const blPriceUrl = 'https://www.bricklink.com/catalogPG.asp?M=' + enc(num);
+        const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay active';
+        overlay.style.zIndex = '10060';
+        overlay.innerHTML =
+            '<div class="modal" style="max-width:480px">' +
+                '<div class="modal-header"><h2>' + t('be.titleMinifig', { n: esc(num) }) + '</h2>' +
+                '<button type="button" class="btn-close" data-close="1">&times;</button></div>' +
+                '<div class="modal-body" style="padding:16px;text-align:center">' +
+                    '<p style="margin:0 0 12px;opacity:.8">' + t('be.hintMinifig') + '</p>' +
+                    '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
+                        '<a class="btn btn-primary" href="' + beUrl + '" target="_blank" rel="noopener noreferrer">' + t('be.openBe') + '</a>' +
+                        '<a class="btn btn-secondary" href="' + blPriceUrl + '" target="_blank" rel="noopener noreferrer">' + t('be.openBl') + '</a>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
+        const close = () => overlay.remove();
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay || e.target.closest('[data-close]')) close();
+        });
+        document.addEventListener('keydown', function onEsc(e) {
+            if (e.key === 'Escape') { document.removeEventListener('keydown', onEsc); close(); }
+        });
+        document.body.appendChild(overlay);
+    },
+
     async handleAutoFillData() {
         const numInput = document.getElementById('itemNumber');
         const num = numInput ? numInput.value.trim() : '';
