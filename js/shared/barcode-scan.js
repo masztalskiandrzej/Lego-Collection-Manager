@@ -510,7 +510,7 @@
         sheet.querySelector('h2').textContent = tr('form.addSetTitle', 'Dodaj zestaw');
         sheet.querySelector('[data-choice-close]').setAttribute('aria-label', tr('common.close', 'Zamknij'));
         fill('manual', tr('add.manual', 'Wpisz ręcznie'), tr('add.manualSub', 'Numer zestawu albo nazwa'));
-        fill('box', tr('add.box', 'Zeskanuj pudełko'), tr('add.boxSub', 'Zdjęcie przodu pudełka, rozpoznamy zestaw'));
+        fill('box', tr('add.box', 'Zeskanuj zestaw lub pudełko'), tr('add.boxSub', 'Zdjęcie zestawu lub przodu pudełka, rozpoznamy go'));
         fill('barcode', tr('add.barcode', 'Zeskanuj kod kreskowy'), tr('add.barcodeSub', 'Kod z boku lub spodu pudełka'));
 
         sheet.addEventListener('click', (e) => { if (e.target === sheet) closeChooser(); });
